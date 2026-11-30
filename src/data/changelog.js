@@ -19,6 +19,15 @@
 // Convencion de version: MAYOR.modulo.arreglosGrandes.arreglosChicos
 export const CHANGELOG = [
   {
+    version: '3.11.4.1',
+    fecha: '2026-11-30',
+    arreglo: [
+      'Certificados: si la nube no recibe un documento, el panel de subidas dice qué pasó en vez de darlo por publicado.',
+      'Certificados: si falla la publicación de un reemplazo, el certificado que ya estaba en la nube queda como estaba.',
+      'Inicio: «Cobrado del mes» ya no cuenta las facturas a crédito que todavía no vencen.',
+    ],
+  },
+  {
     version: '3.11.4.0',
     fecha: '2026-11-27',
     nuevo: [

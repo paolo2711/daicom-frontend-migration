@@ -24,7 +24,7 @@
             </div>
           </div>
         </div>
-        <div v-else class="p-sub">Sin facturas emitidas este mes</div>
+        <div v-else class="p-sub">Nada por cobrar este mes</div>
 
         <!-- Segunda moneda, solo si hubo movimiento -->
         <div v-for="m in otrasMonedas" :key="m.moneda" class="otra-moneda">

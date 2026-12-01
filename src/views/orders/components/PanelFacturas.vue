@@ -88,9 +88,10 @@
     </template>
 
     <dialog-invoice-payments v-model="enAbonos" :invoice="conAbonos" @close="enAbonos = false" />
-    <dialog-invoice v-model="subiendo" :orders="aCobrar" @close="recargar" />
-    <dialog-invoice v-model="marcando" :orders="aCobrar" sin_comprobante @marcada="cobrarYa" />
-    <dialog-invoice v-model="editando" :invoice-to-edit="enEdicion" @close="recargar" />
+    <dialog-upload-invoices v-model="subiendo" :orders="aCobrar" @guardadas="recargar" />
+    <dialog-sin-comprobante v-model="marcando" :orders="aCobrar" @marcada="cobrarYa" />
+    <dialog-upload-invoices v-model="editandoSubida" :invoice-to-edit="enEdicion" @guardadas="recargar" />
+    <dialog-sin-comprobante v-model="editandoInterna" :invoice-to-edit="enEdicion" @guardada="recargar" />
   </v-card>
 </template>
 
@@ -112,7 +113,8 @@ import { monto } from '@/utils/money'
 import { viva } from '@/utils/orders/estado'
 import { SIN_COMPROBANTE, marcaDe } from '@/utils/orders/sinFactura'
 import { abrirEnOtraPestana } from '@/utils/pdf'
-import DialogInvoice from '@/views/billing/components/DialogInvoice.vue'
+import DialogSinComprobante from '@/views/billing/components/DialogSinComprobante.vue'
+import DialogUploadInvoices from '@/views/billing/components/DialogUploadInvoices.vue'
 import DialogInvoicePayments from '@/views/billing/components/DialogInvoicePayments.vue'
 import { SUBIR } from '@/utils/orders/acciones'
 import { leerPagina, porPagina } from '@/utils/pagination'
@@ -219,11 +221,14 @@ function abrirAbonos (factura) {
   enAbonos.value = true
 }
 
-const editando = ref(false)
+// La subida se edita en la pantalla de subida; la interna, solo su monto.
+const editandoSubida = ref(false)
+const editandoInterna = ref(false)
 const enEdicion = useOpenRow(facturas)
 function abrirEdicion (factura) {
   enEdicion.value = factura
-  editando.value = true
+  if (factura.es_fiscal) editandoSubida.value = true
+  else editandoInterna.value = true
 }
 
 // Subir la de KeyFacil y marcar sin comprobante abren su formulario aca; lo demas lo hace la pantalla de ordenes.

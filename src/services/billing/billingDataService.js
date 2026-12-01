@@ -116,6 +116,10 @@ class BillingDataService {
   linkInvoice(invoiceId, ordenes) {
     return axios.post(`billing/invoices/${invoiceId}/link/`, { ordenes }, { headers: authHeader() });
   }
+  // Lo que la pantalla Subir de KeyFacil necesita para abrir: los codigos de detraccion.
+  newUpload() {
+    return axios.get("billing/invoices/subir/nueva/", { headers: authHeader() });
+  }
   extractInvoiceData(data) {
     return axios.post("billing/invoices/extract/", data, { headers: authHeader() });
   }

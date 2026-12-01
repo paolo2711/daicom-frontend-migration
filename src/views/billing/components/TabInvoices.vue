@@ -1,5 +1,5 @@
 <template>
-  <pdf-drop-zone label="Suelta el PDF para subir la factura" @file="subir" @invalid="avisarSoloPdf">
+  <pdf-drop-zone label="Suelta los PDF para subirlos" multiple @files="subir" @invalid="avisarSoloPdf">
     <filter-bar>
       <v-text-field v-model="filtros.q" hide-details density="compact" prepend-inner-icon="mdi-magnify"
                     variant="outlined" label="Buscar N.° de factura" clearable />
@@ -121,8 +121,8 @@
 
     <action-menu v-model:menu="menu" :acciones="accionesDe(menu.filas)"
                  @accion="clave => ejecutarAccion(clave, menu.filas)" />
-    <dialog-invoice v-model="creando" :pdf="pdfSoltado" @close="pdfSoltado = null" />
-    <dialog-invoice v-model="editando" :invoice-to-edit="enEdicion" @close="enEdicion = null" />
+    <dialog-upload-invoices v-model="creando" :pdfs="pdfsSoltados" @guardadas="recargar" />
+    <dialog-upload-invoices v-model="editando" :invoice-to-edit="enEdicion" @guardadas="recargar" />
     <dialog-invoice-payments v-model="enAbonos" :invoice="conAbonos" @close="enAbonos = false" />
     <dialog-emit-invoice ref="emision" @emitida="alEmitir" />
     <dialog-credit-note ref="nota" @emitida="alEmitirNota" />
@@ -181,8 +181,8 @@ import DialogCancelInvoice from './DialogCancelInvoice.vue'
 import DialogCreditNote from './DialogCreditNote.vue'
 import DialogEmitInvoice from './DialogEmitInvoice.vue'
 import DialogExportInvoices from './DialogExportInvoices.vue'
-import DialogInvoice from './DialogInvoice.vue'
 import DialogInvoicePayments from './DialogInvoicePayments.vue'
+import DialogUploadInvoices from './DialogUploadInvoices.vue'
 import PanelInfoInvoice from './PanelInfoInvoice.vue'
 import PanelSunat from './PanelSunat.vue'
 
@@ -265,14 +265,14 @@ function reemplazar (fresca) {
 }
 
 const creando = ref(false)
-const pdfSoltado = ref(null)
+const pdfsSoltados = ref([])
 const editando = ref(false)
 const enEdicion = ref(null)
 const enAbonos = ref(false)
 const conAbonos = useOpenRow(facturas)
 
-function subir (pdf = null) {
-  pdfSoltado.value = pdf
+function subir (pdfs = []) {
+  pdfsSoltados.value = pdfs
   creando.value = true
 }
 

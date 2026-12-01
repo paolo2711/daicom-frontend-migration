@@ -9,6 +9,8 @@ export default {
       id: element.id,
       serie: element.serie || '',
       correlativo: element.correlativo ?? null,
+      cliente_id: element.cliente_id ?? null,
+      codigo_de_detraccion: element.codigo_de_detraccion || '',
       invoice_number: element.invoice_number || null,
       invoice_date: element.invoice_date || null,
       amount: element.amount != null ? Number(element.amount) : 0,

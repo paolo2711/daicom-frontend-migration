@@ -12,6 +12,9 @@ import { ACEPTADA as ACEPTADA_SUNAT, ESTADOS as ESTADOS_SUNAT, POR_ENVIAR, RECHA
 // De donde salio, el `origen` del back.
 export const ORIGEN = { APP: 'app', KEYFACIL: 'keyfacil', INTERNA: 'interna' }
 
+// Un codigo de detraccion del back (`codigos_de_detraccion`), como se elige en una lista.
+export const nombreDeDetraccion = (c) => `(${c.codigo}) ${c.nombre} · ${Number(c.porcentaje)} %`
+
 export function estadoDe (factura) {
   const estado = ESTADOS[factura.estado] ? factura.estado : DEUDA
   return { ...tonoDe(estado), texto: ESTADOS[estado].texto }

@@ -1,4 +1,5 @@
-// Las filas de la pantalla Subir de KeyFacil: un PDF, lo que se leyo y como esta.
+// Las filas de la pantalla Subir de KeyFacil: un PDF, lo que se leyo y como esta. `problemas` (del back: ya existe,
+// otro cliente) impiden guardarla; `error` (no se pudo leer o guardar) se muestra y deja volver a intentar.
 
 import { monto } from '@/utils/money'
 
@@ -12,13 +13,14 @@ const datosVacios = () => ({
 // `conOrdenes`: subida desde una orden, que pone el cliente.
 export const filaNueva = (archivo, conOrdenes) => ({
   clave: ++siguiente, archivo, url: URL.createObjectURL(archivo), nombre: archivo.name, conOrdenes,
-  leyendo: true, guardando: false, datos: datosVacios(), problema: '', id: null,
+  leyendo: true, guardando: false, datos: datosVacios(), problemas: [], error: null, id: null,
 })
 
 // La que ya esta guardada, para editarla: su PDF es el del servidor.
 export const filaDeFactura = (factura) => ({
   clave: ++siguiente, archivo: null, url: factura.pdf_url || '', nombre: factura.nombre_pdf || factura.invoice_number,
-  conOrdenes: factura.ordenes_vinculadas.length > 0, leyendo: false, guardando: false, problema: '', id: factura.id,
+  conOrdenes: factura.ordenes_vinculadas.length > 0, leyendo: false, guardando: false, problemas: [], error: null,
+  id: factura.id,
   datos: {
     ...datosVacios(), serie: factura.serie, correlativo: factura.correlativo, invoice_date: factura.invoice_date,
     amount: factura.amount, currency: factura.currency, exchange_rate: factura.exchange_rate || '',
@@ -39,7 +41,7 @@ export function conLoLeido (fila, leido) {
   })
   if (leido.cliente) Object.assign(d, { cliente: leido.cliente.id, clienteSeed: leido.cliente })
   d.ruc = leido.ruc_del_cliente || ''
-  fila.problema = leido.problema || ''
+  fila.problemas = leido.problemas || []
 }
 
 const texto = (valor) => String(valor ?? '').trim()
@@ -63,12 +65,21 @@ export function faltan (datos, conOrdenes) {
   ].filter(([, hay]) => !hay).map(([nombre]) => nombre)
 }
 
-export const estaLista = (fila) => !fila.leyendo && !fila.problema && !faltan(fila.datos, fila.conOrdenes).length
+export const estaLista = (fila) => !fila.leyendo && !fila.problemas.length && !faltan(fila.datos, fila.conOrdenes).length
+
+// Lo que salio mal, en { corto, texto } como los problemas del back.
+export const noSePudo = (corto, texto) => ({ corto, texto })
+
+const problemasDe = (fila) => [...fila.problemas, fila.error].filter(Boolean)
+
+// Las oraciones completas, con que hacer, para el panel de la fila elegida.
+export const avisosDe = (fila) => problemasDe(fila).map(p => p.texto)
 
 export function estadoDe (fila) {
   if (fila.leyendo) return { texto: 'Leyendo…' }
   if (fila.guardando) return { texto: 'Guardando…' }
-  if (fila.problema) return { texto: fila.problema, problema: true }
+  const [primero, ...otros] = problemasDe(fila)
+  if (primero) return { texto: otros.length ? `${primero.corto} y ${otros.length} más` : primero.corto, problema: true }
   const falta = faltan(fila.datos, fila.conOrdenes)
   return falta.length ? { texto: `Falta: ${falta.join(', ')}`, problema: true } : { texto: 'Lista' }
 }

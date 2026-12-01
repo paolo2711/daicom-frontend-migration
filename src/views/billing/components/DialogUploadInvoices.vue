@@ -61,6 +61,9 @@
 
               <template #detalle>
                 <detail-panel :titulo="numeroDe(elegida)" @cerrar="datosAbiertos = false">
+                  <div v-if="avisosDe(elegida).length" class="d-flex flex-column ga-1 text-body-2 text-warning">
+                    <span v-for="aviso in avisosDe(elegida)" :key="aviso">{{ aviso }}</span>
+                  </div>
                   <section class="seccion">
                     <div class="titulo-de-seccion">Cliente</div>
                     <template v-if="desdeOrden">
@@ -182,7 +185,8 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import BillingDataService from '@/services/billing/billingDataService'
 import { eliminar, nombreDeDetraccion } from '@/utils/billing/facturas'
 import {
-  avisoDeCliente, conLoLeido, estaLista, estadoDe, filaDeFactura, filaNueva, formularioDe, numeroDe, resumenDe,
+  avisoDeCliente, avisosDe, conLoLeido, estaLista, estadoDe, filaDeFactura, filaNueva, formularioDe, noSePudo, numeroDe,
+  resumenDe,
 } from '@/utils/billing/subida'
 import { debounce } from '@/utils/debounce'
 import { avisarHecho } from '@/utils/documents/avisos'
@@ -237,7 +241,7 @@ async function leer (fila) {
     const { data } = await BillingDataService.extractInvoiceData(datos)
     conLoLeido(fila, data)
   } catch (error) {
-    fila.problema = mensajeDeError(error, 'No se pudo leer el PDF.')
+    fila.error = noSePudo('No se pudo leer', mensajeDeError(error, 'No se pudo leer el PDF.'))
   } finally {
     fila.leyendo = false
   }
@@ -304,13 +308,14 @@ async function guardar () {
   let guardadas = 0
   for (const fila of listas.value) {
     fila.guardando = true
+    fila.error = null
     try {
       const datos = formularioDe(fila, props.orders)
       await (fila.id ? BillingDataService.updateInvoice(fila.id, datos) : BillingDataService.createInvoice(datos))
       guardadas++
       quitar(fila)
     } catch (error) {
-      fila.problema = mensajeDeError(error, 'No se pudo guardar la factura.')
+      fila.error = noSePudo('No se guardó', mensajeDeError(error, 'No se pudo guardar la factura.'))
     } finally {
       fila.guardando = false
     }

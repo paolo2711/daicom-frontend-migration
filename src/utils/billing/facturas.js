@@ -4,7 +4,7 @@ import { avisarHecho } from '@/utils/documents/avisos'
 import { mensajeDeError } from '@/utils/errors'
 import { importe, monto } from '@/utils/money'
 import { vencimiento } from '@/utils/orders/cobro'
-import { ABONADO, ANULADA, CREDITO, DEUDA, ESTADOS, EXCEDIDO, PAGADO, tonoDe } from '@/utils/orders/estado'
+import { ABONADO, ALQUILER, ANULADA, CREDITO, DEUDA, ESTADOS, EXCEDIDO, PAGADO, SERVICIO, tonoDe } from '@/utils/orders/estado'
 import { ACEPTADA as ACEPTADA_SUNAT, ESTADOS as ESTADOS_SUNAT, POR_ENVIAR, RECHAZADA, REVISAR } from '@/utils/billing/sunat'
 
 // Lo de una factura que comparten la pestaña Facturas y el panel de la orden.
@@ -63,6 +63,9 @@ export const formaDePago = (abono) => FORMAS_DE_PAGO[abono.payment_method] || { 
 // Facturas lista solo las fiscales: el origen es de la app o de KeyFacil, con los nombres de la leyenda.
 export const FILTRO_DE_ORIGEN = [{ title: TIPOS.emitida.texto, value: ORIGEN.APP },
                                  { title: TIPOS.keyfacil.texto, value: ORIGEN.KEYFACIL }]
+// Por sus ordenes vinculadas; cada factura cae en una sola (`orden` del back).
+export const FILTRO_DE_ORDEN = [{ title: 'Servicio', value: SERVICIO }, { title: 'Alquiler', value: ALQUILER },
+                                { title: 'Sin orden', value: 'sin_orden' }]
 export const FILTRO_DE_ESTADO = [DEUDA, CREDITO, ABONADO, PAGADO, EXCEDIDO, ANULADA]
   .map(id => ({ id, name: ESTADOS[id].texto }))
 export const TONOS_DE_FACTURA = Object.fromEntries([DEUDA, CREDITO, PAGADO, ANULADA].map(tonoDe).map(tono => [tono.texto, tono]))

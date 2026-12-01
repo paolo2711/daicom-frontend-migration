@@ -39,7 +39,7 @@ class BillingDataService {
     return axios.get("billing/ubigeos/", { params: { q }, headers: authHeader() });
   }
 
-  // Facturas subidas y sus abonos. `filtros`: order_type, currency, estado, detraccion, tipo, q, page.
+  // Facturas subidas y sus abonos. `filtros`: orden, currency, estado, detraccion, tipo, q, page.
   // El formulario de emision lleno desde las ordenes, y su cuenta.
   newInvoice(ordenIds = []) {
     return axios.get("billing/invoices/nueva/", {

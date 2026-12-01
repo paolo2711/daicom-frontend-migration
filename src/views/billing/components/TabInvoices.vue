@@ -37,7 +37,7 @@
                     label="Detracción" clearable density="compact" variant="outlined" hide-details />
         </v-col>
         <v-col cols="12" sm="6" md="3">
-          <v-select v-model="filtros.order_type" :items="TIPO_DE_ORDEN" prepend-inner-icon="mdi-briefcase-outline"
+          <v-select v-model="filtros.orden" :items="FILTRO_DE_ORDEN" prepend-inner-icon="mdi-briefcase-outline"
                     label="Órdenes de" clearable density="compact" variant="outlined" hide-details />
         </v-col>
         <v-col cols="12" sm="6" md="3">
@@ -165,7 +165,7 @@ import BillingDataService from '@/services/billing/billingDataService'
 import { accionesPara } from '@/utils/actions'
 import { ACCIONES_FACTURA } from '@/utils/billing/acciones'
 import {
-  EMITIR, FILTRO_DE_ESTADO, FILTRO_DE_ORIGEN, PILDORAS_DE_FACTURAS, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, desvincular, eliminar, estadoDe, montoDe, tipoDe,
+  EMITIR, FILTRO_DE_ESTADO, FILTRO_DE_ORDEN, FILTRO_DE_ORIGEN, PILDORAS_DE_FACTURAS, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, desvincular, eliminar, estadoDe, montoDe, tipoDe,
 } from '@/utils/billing/facturas'
 import { preguntarFactura, reintentarFactura } from '@/utils/billing/pendientes'
 import { ACEPTADA, ESTADOS as ESTADOS_SUNAT } from '@/utils/billing/sunat'
@@ -173,7 +173,6 @@ import { fechaCorta } from '@/utils/dates'
 import { debounce } from '@/utils/debounce'
 import { mensajeDeError } from '@/utils/errors'
 import { MONEDAS, importe, monto } from '@/utils/money'
-import { ALQUILER, SERVICIO } from '@/utils/orders/estado'
 import { leerPagina, porPagina } from '@/utils/pagination'
 import { OTRA_PESTANA, abrirEnOtraPestana, avisarSoloPdf } from '@/utils/pdf'
 import { claveDeColumnas } from '@/utils/tables'
@@ -191,7 +190,6 @@ const route = useRoute()
 const router = useRouter()
 
 const DETRACCION = [{ title: 'Con detracción', value: 'si' }, { title: 'Sin detracción', value: 'no' }]
-const TIPO_DE_ORDEN = [{ title: 'Servicio', value: SERVICIO }, { title: 'Alquiler', value: ALQUILER }]
 
 const EN_LA_LISTA_ANGOSTA = ['numero', 'cliente', 'cobro']
 const columnas = computed(() => [
@@ -208,7 +206,7 @@ const total = ref(0)
 const cargando = ref(false)
 const { opciones, alInicio } = usePage(() => recargar())
 const filtros = ref({ q: '', pildora: null, cliente: null, desde: '', hasta: '', estado: null, currency: null,
-                      detraccion: null, order_type: null, origen: null })
+                      detraccion: null, orden: null, origen: null })
 useRouteFilters(({ q, pildora }) => {
   filtros.value.q = q || ''
   filtros.value.pildora = pildora || null

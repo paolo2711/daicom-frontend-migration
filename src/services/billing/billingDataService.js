@@ -83,6 +83,10 @@ class BillingDataService {
   consultInvoice(id) {
     return axios.post(`billing/invoices/${id}/consultar/`, {}, { headers: authHeader() });
   }
+  // La subida de KeyFacil en la consulta de validez de SUNAT.
+  validateUploadedInvoice(id) {
+    return axios.post(`billing/invoices/${id}/validar/`, {}, { headers: authHeader() });
+  }
   retryCreditNote(id) {
     return axios.post(`billing/notas/${id}/reintentar/`, {}, { headers: authHeader() });
   }

@@ -56,7 +56,7 @@
                          @click="abrirAbonos(factura)">Abonar</v-btn>
                   <v-btn v-if="factura.pdf_url" variant="tonal" size="small" class="text-none"
                          prepend-icon="mdi-file-pdf-box" @click="abrirEnOtraPestana(factura.pdf_url)">PDF</v-btn>
-                  <v-btn v-if="!factura.estado_sunat" variant="tonal" size="small" class="text-none"
+                  <v-btn v-if="factura.se_edita" variant="tonal" size="small" class="text-none"
                          prepend-icon="mdi-pencil" @click="abrirEdicion(factura)">Editar</v-btn>
                   <v-btn v-if="factura.es_fiscal && !varias" variant="tonal" size="small" class="text-none"
                          prepend-icon="mdi-link-off" @click="quitar(factura)">Desvincular</v-btn>

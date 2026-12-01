@@ -1,5 +1,6 @@
 import { usarComoPlantilla } from '@/utils/actions'
 import { CURRENT_DISPATCH_GUIDE_SCHEMA, CURRENT_INVOICE_SCHEMA } from '@/utils/billing/billingDefaults'
+import { ORIGEN } from '@/utils/billing/facturas'
 import { bajaPendienteEnSol } from '@/utils/billing/guias'
 import { ACEPTADA, ENVIADA, POR_ENVIAR, REVISAR, fueraDePlazo } from '@/utils/billing/sunat'
 import { OTRA_PESTANA } from '@/utils/pdf'
@@ -60,13 +61,13 @@ export const ACCIONES_GUIA = [
 ]
 
 // Lo que se puede hacer con una factura en la pestaña Facturas. La emitida ante SUNAT no se edita ni se borra.
-const emitida = ([factura]) => Boolean(factura.estado_sunat)
+const emitida = ([factura]) => factura.origen === ORIGEN.APP
 
 export const ACCIONES_FACTURA = [
   {
     clave: 'info', grupo: 'ver', varios: false,
     icono: 'mdi-information-outline', texto: 'Ver información',
-    visible: emitida,
+    visible: ([factura]) => factura.es_fiscal,
   },
   {
     clave: 'pdf', grupo: 'ver', varios: false,
@@ -106,7 +107,7 @@ export const ACCIONES_FACTURA = [
   {
     clave: 'editar', grupo: 'trabajo', varios: false,
     icono: 'mdi-pencil', texto: 'Editar factura',
-    visible: ([factura]) => !factura.estado_sunat,
+    visible: ([factura]) => factura.se_edita,
   },
   {
     clave: 'desvincular', grupo: 'trabajo', varios: false,
@@ -121,11 +122,11 @@ export const ACCIONES_FACTURA = [
   {
     clave: 'anular', grupo: 'peligro', varios: false,
     icono: 'mdi-cancel', texto: 'Anular',
-    visible: ([factura]) => factura.anulable || factura.se_anula_en_la_app,
+    visible: ([factura]) => factura.se_puede_anular,
   },
   {
     clave: 'eliminar', grupo: 'peligro', varios: false,
     icono: 'mdi-delete', texto: 'Eliminar factura',
-    visible: (filas) => !emitida(filas),
+    visible: ([factura]) => factura.se_edita,
   },
 ]

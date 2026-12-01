@@ -1,6 +1,6 @@
 <template>
   <panel-sunat :abierto="Boolean(fila)" tipo="invoice" :id="fila?.id" nombre="Factura" :numero="fila?.invoice_number"
-               :estado-sunat="factura?.estado_sunat" :reintentar-hasta="factura?.reintentar_hasta || ''"
+               :estado-sunat="estadoEnElPanel" :reintentar-hasta="factura?.reintentar_hasta || ''"
                :respuesta="factura?.respuesta" :qr="factura?.qr" :filas="filas"
                :acciones="factura ? acciones : []" :corregible="corregible" :pendientes="pendientes" :ocupado="ocupado"
                @cerrar="cerrar" @accion="ejecutar" @tarea-terminada="fila && leer(fila.id)">
@@ -24,9 +24,11 @@ import { computed, ref, watch } from 'vue'
 import { useSwal } from '@/composables/useSwal'
 import BillingDataService from '@/services/billing/billingDataService'
 import { useAppStore } from '@/stores/appStore'
-import { preguntarFactura, reintentarFactura, reintentarNota } from '@/utils/billing/pendientes'
+import { ORIGEN } from '@/utils/billing/facturas'
+import { preguntarFactura, reintentarFactura, reintentarNota, validarSubida } from '@/utils/billing/pendientes'
 import {
-  ACEPTADA, ANULADA, ENVIADA, POR_ENVIAR, RECHAZADA, REVISAR, avisoDelPlazo, fueraDePlazo, loQueDijo, rechazoDeLaBaja,
+  ACEPTADA, ANULADA, ENVIADA, POR_ENVIAR, RECHAZADA, REVISAR, SUBIDA, avisoDelPlazo, fueraDePlazo, loQueDijo,
+  rechazoDeLaBaja,
 } from '@/utils/billing/sunat'
 import { fechaCorta, fechaHora } from '@/utils/dates'
 import { mensajeDeError } from '@/utils/errors'
@@ -55,7 +57,7 @@ const filas = computed(() => {
     ['Emisión', fechaCorta(f.invoice_date)],
     ['Total', monto(f.amount, f.currency)],
     ['Órdenes', f.ordenes_vinculadas.map(o => o.order_number).join(', ') || '—'],
-    ['Emitida por', `${f.emitida_por} · ${fechaHora(f.fecha_emision)}`],
+    ...(f.origen === ORIGEN.APP ? [['Emitida por', `${f.emitida_por} · ${fechaHora(f.fecha_emision)}`]] : []),
     ...(baja.value ? [['Baja', baja.value]] : []),
   ]
 })
@@ -64,6 +66,16 @@ const baja = computed(() => {
   if (factura.value.baja_en_proceso) return `Enviada a SUNAT · ${motivo}`
   return estado === ANULADA ? `${motivo} · ${quien} · ${fechaHora(cuando)}` : ''
 })
+
+// La subida no tiene estado ante SUNAT hasta que se anula; la consulta de validez dice lo que SUNAT tiene.
+const estadoEnElPanel = computed(() => (factura.value ? factura.value.estado_sunat || SUBIDA : null))
+const SEGUN_LA_CONSULTA = { aceptado: ACEPTADA, anulado: ANULADA, no_existe: RECHAZADA }
+function consultaDe (f) {
+  const consulta = f.respuesta?.consulta
+  return { clave: 'validar', estado: SEGUN_LA_CONSULTA[consulta?.estado] || SUBIDA, titulo: 'Estado en SUNAT',
+           texto: consulta ? `${consulta.texto} Consultado el ${fechaHora(consulta.en)}.` : 'Sin consultar.',
+           boton: 'Consultar' }
+}
 
 // La nota que SUNAT no acepto: no llego (se reintenta), la rechazo o no se sabe si la tiene (se busca en SOL).
 const TEXTO_DE_LA_NOTA = {
@@ -82,6 +94,7 @@ const pendientes = computed(() => {
   const baja = f.respuesta?.baja
   const bajaRechazada = !f.baja_en_proceso && f.estado_sunat !== ANULADA && baja?.descripcion
   return [
+    ...(f.origen === ORIGEN.KEYFACIL ? [consultaDe(f)] : []),
     ...(f.baja_en_proceso
       ? [{ clave: 'consultar', estado: ENVIADA, titulo: 'Baja sin respuesta de SUNAT',
            texto: 'SUNAT recibió la baja. Su respuesta está pendiente.', boton: 'Preguntar' }]
@@ -125,6 +138,7 @@ function cerrar () {
 const EN_EL_PANEL = {
   reintentar: () => reintentarFactura(factura.value.id, factura.value.invoice_number),
   consultar: () => preguntarFactura(factura.value.id, factura.value.invoice_number),
+  validar: () => validarSubida(factura.value.id, factura.value.invoice_number),
 }
 const ocupado = ref(null)
 async function ejecutar (clave) {

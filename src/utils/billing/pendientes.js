@@ -50,6 +50,15 @@ export function preguntarFactura (id, numero) {
   }, fallo('No se consultó', 'No se pudo preguntar a SUNAT.'))
 }
 
+// La subida en la consulta de validez: si SUNAT no la tiene como aceptada, lo dice el aviso.
+export function validarSubida (id, numero) {
+  return BillingDataService.validateUploadedInvoice(id).then(({ data }) => {
+    const consulta = data.respuesta?.consulta
+    avisarHecho(`${numero}: consultada a SUNAT`, { warning: consulta?.estado === 'aceptado' ? '' : consulta?.texto })
+    return data
+  }, fallo('No se consultó', 'No se pudo preguntar a SUNAT.'))
+}
+
 export function reintentarNota (nota) {
   return BillingDataService.retryCreditNote(nota.id).then(({ data }) => {
     const enviada = data.notas.find(n => n.id === nota.id)

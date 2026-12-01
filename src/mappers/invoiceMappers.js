@@ -44,13 +44,16 @@ export default {
       ordenes_vinculadas: element.ordenes_vinculadas || [],
       cliente: element.cliente || null,
 
-      // Lo de SUNAT, en blanco si no la emitio la app.
+      // Lo de SUNAT: en blanco la subida y la interna, salvo que se anulen.
       estado_sunat: element.estado_sunat || '',
       xml: element.xml || null,
       cdr: element.cdr || null,
       respuesta: element.respuesta || {},
+      origen: element.origen || '',
       anulable: element.anulable || false,
       se_anula_en_la_app: element.se_anula_en_la_app || false,
+      se_puede_anular: element.se_puede_anular || false,
+      se_edita: element.se_edita || false,
       baja_en_proceso: element.baja_en_proceso || false,
       reintentar_hasta: element.reintentar_hasta || null,
       // Sus notas de credito y lo que bajaron.

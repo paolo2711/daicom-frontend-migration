@@ -9,6 +9,9 @@ import { ACEPTADA as ACEPTADA_SUNAT, ESTADOS as ESTADOS_SUNAT, POR_ENVIAR, RECHA
 
 // Lo de una factura que comparten la pestaña Facturas y el panel de la orden.
 
+// De donde salio, el `origen` del back.
+export const ORIGEN = { APP: 'app', KEYFACIL: 'keyfacil', INTERNA: 'interna' }
+
 export function estadoDe (factura) {
   const estado = ESTADOS[factura.estado] ? factura.estado : DEUDA
   return { ...tonoDe(estado), texto: ESTADOS[estado].texto }
@@ -27,7 +30,7 @@ const SIN_COMPROBANTE = { texto: 'Sin comprobante', icono: 'mdi-file-remove-outl
 
 export function tipoDe (factura) {
   if (!factura.es_fiscal) return SIN_COMPROBANTE
-  if (!factura.estado_sunat) return TIPOS.keyfacil
+  if (factura.origen === ORIGEN.KEYFACIL) return TIPOS.keyfacil
   if ([POR_ENVIAR, RECHAZADA, REVISAR].includes(factura.estado_sunat)) {
     return { ...TIPOS.alerta, texto: ESTADOS_SUNAT[factura.estado_sunat].texto }
   }

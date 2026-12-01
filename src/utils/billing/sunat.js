@@ -7,6 +7,8 @@ export const ACEPTADA = 'aceptada'
 export const RECHAZADA = 'rechazada'
 export const ANULADA = 'anulada'
 export const REVISAR = 'revisar'
+// No es de SUNAT: la subida de KeyFacil, en el panel de Ver información.
+export const SUBIDA = 'subida'
 
 export const ESTADOS = {
   [POR_ENVIAR]: { texto: 'No se envió', color: 'deep-orange', tono: 'warn', icono: 'mdi-send-clock-outline' },
@@ -15,6 +17,7 @@ export const ESTADOS = {
   [RECHAZADA]: { texto: 'Rechazada por SUNAT', color: 'red', tono: 'crit', icono: 'mdi-close-circle-outline' },
   [ANULADA]: { texto: 'Anulada', color: 'grey', tono: 'blue', icono: 'mdi-cancel' },
   [REVISAR]: { texto: 'Revisar en SOL', color: 'purple', tono: 'purple', icono: 'mdi-alert-outline' },
+  [SUBIDA]: { texto: 'Subida de KeyFacil', color: 'grey', tono: 'blue', icono: 'mdi-file-upload-outline' },
 }
 
 // SUNAT recibe un comprobante hasta su `reintentar_hasta` (lo calcula el back); despues no se reintenta.

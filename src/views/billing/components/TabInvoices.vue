@@ -40,6 +40,10 @@
           <v-select v-model="filtros.order_type" :items="TIPO_DE_ORDEN" prepend-inner-icon="mdi-briefcase-outline"
                     label="Órdenes de" clearable density="compact" variant="outlined" hide-details />
         </v-col>
+        <v-col cols="12" sm="6" md="3">
+          <v-select v-model="filtros.origen" :items="FILTRO_DE_ORIGEN" prepend-inner-icon="mdi-import"
+                    label="Origen" clearable density="compact" variant="outlined" hide-details />
+        </v-col>
       </template>
     </filter-bar>
 
@@ -161,7 +165,7 @@ import BillingDataService from '@/services/billing/billingDataService'
 import { accionesPara } from '@/utils/actions'
 import { ACCIONES_FACTURA } from '@/utils/billing/acciones'
 import {
-  EMITIR, FILTRO_DE_ESTADO, PILDORAS_DE_FACTURAS, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, desvincular, eliminar, estadoDe, montoDe, tipoDe,
+  EMITIR, FILTRO_DE_ESTADO, FILTRO_DE_ORIGEN, PILDORAS_DE_FACTURAS, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, desvincular, eliminar, estadoDe, montoDe, tipoDe,
 } from '@/utils/billing/facturas'
 import { preguntarFactura, reintentarFactura } from '@/utils/billing/pendientes'
 import { ACEPTADA, ESTADOS as ESTADOS_SUNAT } from '@/utils/billing/sunat'
@@ -204,7 +208,7 @@ const total = ref(0)
 const cargando = ref(false)
 const { opciones, alInicio } = usePage(() => recargar())
 const filtros = ref({ q: '', pildora: null, cliente: null, desde: '', hasta: '', estado: null, currency: null,
-                      detraccion: null, order_type: null })
+                      detraccion: null, order_type: null, origen: null })
 useRouteFilters(({ q, pildora }) => {
   filtros.value.q = q || ''
   filtros.value.pildora = pildora || null

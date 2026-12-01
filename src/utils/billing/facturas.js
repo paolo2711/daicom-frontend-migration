@@ -57,6 +57,9 @@ export const FORMAS_DE_PAGO = {
 }
 export const formaDePago = (abono) => FORMAS_DE_PAGO[abono.payment_method] || { texto: '', icono: 'mdi-cash-register' }
 
+// Facturas lista solo las fiscales: el origen es de la app o de KeyFacil, con los nombres de la leyenda.
+export const FILTRO_DE_ORIGEN = [{ title: TIPOS.emitida.texto, value: ORIGEN.APP },
+                                 { title: TIPOS.keyfacil.texto, value: ORIGEN.KEYFACIL }]
 export const FILTRO_DE_ESTADO = [DEUDA, CREDITO, ABONADO, PAGADO, EXCEDIDO, ANULADA]
   .map(id => ({ id, name: ESTADOS[id].texto }))
 export const TONOS_DE_FACTURA = Object.fromEntries([DEUDA, CREDITO, PAGADO, ANULADA].map(tonoDe).map(tono => [tono.texto, tono]))

@@ -42,15 +42,24 @@
           </div>
 
           <v-row density="compact">
-            <v-col cols="12" md="6">
+            <v-col cols="5" md="3">
               <v-text-field
-                v-model="facturaData.invoice_number"
-                label="N° de comprobante (*)"
+                v-model="facturaData.serie"
+                label="Serie (*)"
                 variant="outlined" density="compact"
-                prepend-inner-icon="mdi-pound"
-                placeholder="F001-00123"
+                placeholder="F002" maxlength="4"
                 :disabled="sinComprobante"
                 :rules="[v => sinComprobante || !!v?.trim() || 'Requerido']"
+              />
+            </v-col>
+            <v-col cols="7" md="3">
+              <v-text-field
+                v-model="facturaData.correlativo"
+                label="Número (*)"
+                variant="outlined" density="compact"
+                placeholder="2307" inputmode="numeric"
+                :disabled="sinComprobante"
+                :rules="[v => sinComprobante || !!String(v ?? '').trim() || 'Requerido']"
               />
             </v-col>
             <v-col cols="12" md="6">
@@ -193,7 +202,8 @@ const condiciones = computed(() => [{ valor: false, texto: 'Contado', desactivad
 const tipoOrden = computed(() => props.orders?.[0]?.order_type ?? props.invoiceToEdit?.order_type)
 
 const facturaData = ref({
-  invoice_number: '',
+  serie: '',
+  correlativo: '',
   invoice_date: '',
   amount: '',
   exchange_rate: '',
@@ -203,7 +213,7 @@ const facturaData = ref({
 })
 
 const resetForm = () => {
-  facturaData.value = { invoice_number: '', invoice_date: '', amount: '', exchange_rate: '', es_credito: false, due_date: '', pdf: null }
+  facturaData.value = { serie: '', correlativo: '', invoice_date: '', amount: '', exchange_rate: '', es_credito: false, due_date: '', pdf: null }
   extraerCorrelativo.value = true
   monedaSuelta.value = 'PEN'
 }
@@ -215,7 +225,8 @@ const onPdfSelected = async (archivo) => {
   data.append('pdf', archivo)
   try {
     const res = await BillingDataService.extractInvoiceData(data)
-    facturaData.value.invoice_number = res.data.invoice_number || facturaData.value.invoice_number
+    facturaData.value.serie = res.data.serie || facturaData.value.serie
+    facturaData.value.correlativo = res.data.correlativo || facturaData.value.correlativo
     facturaData.value.invoice_date = res.data.invoice_date || facturaData.value.invoice_date
     facturaData.value.amount = res.data.amount || facturaData.value.amount
     facturaData.value.es_credito = !!res.data.es_credito
@@ -245,7 +256,8 @@ const cargarDatosIniciales = () => {
   if (props.invoiceToEdit) {
     const inv = props.invoiceToEdit
     facturaData.value = {
-      invoice_number: sinComprobante.value ? '' : inv.invoice_number || '',
+      serie: inv.serie || '',
+      correlativo: inv.correlativo || '',
       invoice_date: inv.invoice_date || '',
       amount: inv.amount || '',
       exchange_rate: inv.exchange_rate || '',
@@ -294,7 +306,8 @@ watch([() => props.modelValue, () => props.invoiceToEdit?.id], cargarDatosInicia
 
 const buildFormData = () => {
   const data = new FormData()
-  data.append('invoice_number', facturaData.value.invoice_number || '')
+  data.append('serie', facturaData.value.serie.trim())
+  data.append('correlativo', String(facturaData.value.correlativo).trim())
   data.append('invoice_date', facturaData.value.invoice_date)
   data.append('amount', facturaData.value.amount)
   data.append('currency', monedaActual.value)
@@ -309,8 +322,8 @@ const buildFormData = () => {
 }
 
 const save = async () => {
-  if (!sinComprobante.value && !facturaData.value.invoice_number?.trim()) {
-    Swal.fire('Falta el número', 'El número de comprobante es obligatorio.', 'warning')
+  if (!sinComprobante.value && (!facturaData.value.serie.trim() || !String(facturaData.value.correlativo).trim())) {
+    Swal.fire('Falta el número', 'La serie y el número del comprobante son obligatorios.', 'warning')
     return
   }
   if (!facturaData.value.invoice_date || !facturaData.value.amount || parseFloat(facturaData.value.amount) <= 0) {

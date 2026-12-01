@@ -9,6 +9,12 @@
           {{ p.texto }}
         </filter-pill>
       </template>
+      <template #acciones>
+        <v-btn variant="tonal" class="font-weight-bold" prepend-icon="mdi-file-download-outline"
+               @click="exportando = true">
+          Exportar a Excel
+        </v-btn>
+      </template>
       <template #avanzados>
         <v-col cols="12" sm="6" md="3">
           <date-range-filter v-model:desde="rango.desde" v-model:hasta="rango.hasta" label="Fecha de emisión"
@@ -123,6 +129,7 @@
     <panel-info-invoice v-model="abierta" :corregible="corregible" :acciones="abierta ? accionesDe([abierta]) : []"
                         @corregir="corregir" @accion="clave => ejecutarAccion(clave, [abierta])"
                         @cambiada="reemplazar" />
+    <dialog-export-invoices v-model="exportando" />
     <dialog-cancel-invoice v-model="enBaja" @enviada="f => { abierta = reemplazar(f) }" />
   </pdf-drop-zone>
 </template>
@@ -169,6 +176,7 @@ import { claveDeColumnas } from '@/utils/tables'
 import DialogCancelInvoice from './DialogCancelInvoice.vue'
 import DialogCreditNote from './DialogCreditNote.vue'
 import DialogEmitInvoice from './DialogEmitInvoice.vue'
+import DialogExportInvoices from './DialogExportInvoices.vue'
 import DialogInvoice from './DialogInvoice.vue'
 import DialogInvoicePayments from './DialogInvoicePayments.vue'
 import PanelInfoInvoice from './PanelInfoInvoice.vue'
@@ -243,6 +251,7 @@ async function refrescarFila (event) {
 
 // La que se anula. Lo que vuelve reemplaza su fila y la del panel, que puede no estar en la pagina.
 const enBaja = ref(null)
+const exportando = ref(false)
 function reemplazar (fresca) {
   const fila = InvoiceMappers.getMap(fresca)
   const posicion = facturas.value.findIndex(f => f.id === fila.id)

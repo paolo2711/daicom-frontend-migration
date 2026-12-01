@@ -10,6 +10,7 @@
 
       <v-spacer />
 
+      <slot name="acciones" />
       <v-btn v-if="$slots.avanzados" :variant="abiertos ? 'tonal' : 'text'" color="primary"
              class="font-weight-bold text-none" @click="abiertos = !abiertos">
         <v-icon start>{{ abiertos ? 'mdi-filter-minus' : 'mdi-filter-plus' }}</v-icon>
@@ -31,9 +32,8 @@
 <script setup>
 import { ref } from 'vue'
 
-// La tarjeta de filtros de una lista: buscadores a la vista, pildoras despues
-// de un separador y el resto en "Filtros Avanzados". Los avanzados van en
-// v-col, cada lista dice su ancho.
+// La tarjeta de filtros de una lista: buscadores, pildoras tras un separador, `acciones` a la derecha y el
+// resto en "Filtros Avanzados", cada uno en su v-col.
 const abiertos = ref(false)
 </script>
 

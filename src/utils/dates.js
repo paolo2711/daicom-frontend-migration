@@ -47,6 +47,17 @@ export function fechaISO(fecha) {
 
 export const hoyISO = () => fechaISO(new Date())
 
+// Los últimos `cantidad` meses, del actual hacia atrás: { value: '2026-11', title: 'Noviembre 2026' }.
+export function mesesHastaHoy(cantidad) {
+  const hoy = new Date()
+  return Array.from({ length: cantidad }, (_, atras) => {
+    const fecha = new Date(hoy.getFullYear(), hoy.getMonth() - atras, 1)
+    const nombre = fecha.toLocaleString('es-PE', { month: 'long' })
+    return { value: `${fecha.getFullYear()}-${dosCifras(fecha.getMonth() + 1)}`,
+             title: `${nombre[0].toUpperCase()}${nombre.slice(1)} ${fecha.getFullYear()}` }
+  })
+}
+
 // Un Date como 'YYYY-MM-DD HH:mm', en hora local.
 export const fechaHoraISO = (fecha) =>
   `${fechaISO(fecha)} ${dosCifras(fecha.getHours())}:${dosCifras(fecha.getMinutes())}`

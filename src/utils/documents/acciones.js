@@ -1,22 +1,12 @@
-import { usarComoPlantilla } from '@/utils/actions'
+import { accionesDelPdf, usarComoPlantilla } from '@/utils/actions'
 import { delFormatoVigente, vivo } from '@/utils/documents/estado'
-import { OTRA_PESTANA } from '@/utils/pdf'
 
 // Lo que se puede hacer con un documento, para el menu de la tabla (click
 // derecho y boton de la fila). Los campos de cada una, en utils/actions.js.
 // Uno anulado solo se ve o se usa de plantilla.
 
 export const ACCIONES_DOCUMENTO = [
-  {
-    clave: 'ver', grupo: 'documento', varios: false,
-    icono: 'mdi-open-in-new', texto: OTRA_PESTANA,
-    disponible: ([documento]) => Boolean(documento.pdf_file),
-  },
-  {
-    clave: 'descargar', grupo: 'documento', varios: false,
-    icono: 'mdi-download', texto: 'Descargar PDF',
-    disponible: ([documento]) => Boolean(documento.pdf_file),
-  },
+  ...accionesDelPdf(documento => documento.pdf_file, 'documento'),
   {
     clave: 'editar', grupo: 'documento', varios: false,
     icono: 'mdi-pencil', texto: 'Editar',

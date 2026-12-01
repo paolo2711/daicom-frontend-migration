@@ -1,3 +1,5 @@
+import { OTRA_PESTANA, SE_IMPRIME_AQUI } from '@/utils/pdf'
+
 // Una lista de acciones de pantalla (certificados, ordenes...) aplicada a las
 // filas sobre las que se va a actuar, lista para la barra de seleccion y el
 // menu. Cada accion de la lista lleva:
@@ -10,6 +12,18 @@
 //   permiso        sin el, no aparece
 //   icono, texto, detalle   fijos o (filas) => ..., para que con una sola
 //                  fila digan lo que va a pasar ("Reemplazar Excel")
+
+// Abrir, descargar e imprimir el PDF de la fila (`pdfDe`: su direccion); las hace usePdfActions.
+// Imprimir, en un celular, va apagado y dice por que.
+export function accionesDelPdf (pdfDe, grupo = 'ver') {
+  const tiene = ([fila]) => Boolean(pdfDe(fila))
+  return [
+    { clave: 'pdf', grupo, varios: false, icono: 'mdi-open-in-new', texto: OTRA_PESTANA, disponible: tiene },
+    { clave: 'descargar', grupo, varios: false, icono: 'mdi-download', texto: 'Descargar PDF', disponible: tiene },
+    { clave: 'imprimir', grupo, varios: false, icono: 'mdi-printer', texto: 'Imprimir',
+      detalle: SE_IMPRIME_AQUI ? '' : 'Solo desde una computadora', disponible: filas => SE_IMPRIME_AQUI && tiene(filas) },
+  ]
+}
 
 // Copia lo emitido a un formulario nuevo. `sirve`: si el formulario de hoy puede leerlo.
 export const usarComoPlantilla = (sirve) => ({

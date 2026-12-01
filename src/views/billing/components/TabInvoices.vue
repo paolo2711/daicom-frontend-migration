@@ -154,7 +154,7 @@ import StateLegend from '@/components/shared/StateLegend.vue'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useOpenRow } from '@/composables/useCurrentRows'
 import { useDateRangeFilter } from '@/composables/useDateRangeFilter'
-import { useDownload } from '@/composables/useDownload'
+import { CLAVES_DEL_PDF, usePdfActions } from '@/composables/usePdfActions'
 import { useEmissionPanel } from '@/composables/useEmissionPanel'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePage } from '@/composables/usePage'
@@ -338,12 +338,11 @@ async function eliminarUna (factura) {
 }
 
 const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(facturas)
-const { descargar } = useDownload()
+const delPdf = usePdfActions()
 const accionesDe = (filas) => accionesPara(ACCIONES_FACTURA, filas, () => true)
 function ejecutarAccion (clave, [factura]) {
+  if (CLAVES_DEL_PDF.includes(clave)) return delPdf(clave, factura.pdf_url, factura.nombre_pdf)
   switch (clave) {
-    case 'pdf': return abrirEnOtraPestana(factura.pdf_url)
-    case 'descargar': return descargar(factura.pdf_url, factura.nombre_pdf, 'el PDF')
     case 'xml': return abrirEnOtraPestana(factura.xml)
     case 'cdr': return abrirEnOtraPestana(factura.cdr)
     case 'info':

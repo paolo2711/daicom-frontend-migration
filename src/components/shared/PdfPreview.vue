@@ -10,6 +10,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { delMismoOrigen } from '@/utils/pdf'
 
 const props = defineProps({
   url: { type: String, default: '' },
@@ -18,13 +19,9 @@ const props = defineProps({
   alAncho: { type: Boolean, default: false },
 })
 
-// Por su ruta, del mismo origen que la pagina: el back no deja mostrar sus
-// archivos dentro de otro sitio (X-Frame-Options SAMEORIGIN). Un blob ya es
-// de la pagina: va tal cual.
 const ruta = computed(() => {
-  if (props.url.startsWith('blob:')) return props.url
-  const url = new URL(props.url, window.location.origin)
-  return `${url.pathname}${url.search}${props.alAncho ? '#view=FitH' : ''}`
+  const ruta = delMismoOrigen(props.url)
+  return props.alAncho && !ruta.startsWith('blob:') ? `${ruta}#view=FitH` : ruta
 })
 </script>
 

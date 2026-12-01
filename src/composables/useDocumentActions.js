@@ -1,11 +1,10 @@
 import DocumentsDataService from '@/services/documents/documentsDataService'
 import { useContextMenu } from '@/composables/useContextMenu'
-import { useDownload } from '@/composables/useDownload'
+import { CLAVES_DEL_PDF, usePdfActions } from '@/composables/usePdfActions'
 import { useSwal } from '@/composables/useSwal'
 import { accionesPara } from '@/utils/actions'
 import { ACCIONES_DOCUMENTO } from '@/utils/documents/acciones'
 import { avisarHecho } from '@/utils/documents/avisos'
-import { abrirEnOtraPestana } from '@/utils/pdf'
 import { mensajeDeError } from '@/utils/errors'
 
 // Lo que hace cada accion de ACCIONES_DOCUMENTO, y el menu de la tabla. Cada
@@ -13,7 +12,7 @@ import { mensajeDeError } from '@/utils/errors'
 export function useDocumentActions(lista, { editar, usarDePlantilla, crearOrden }) {
   const swal = useSwal()
   const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(lista)
-  const { descargar } = useDownload()
+  const delPdf = usePdfActions()
 
   const accionesDe = (documentos) => accionesPara(ACCIONES_DOCUMENTO, documentos, () => true)
 
@@ -33,9 +32,8 @@ export function useDocumentActions(lista, { editar, usarDePlantilla, crearOrden 
   }
 
   function ejecutarAccion (clave, [documento]) {
+    if (CLAVES_DEL_PDF.includes(clave)) return delPdf(clave, documento.pdf_file, documento.nombre_pdf)
     switch (clave) {
-      case 'ver': return abrirEnOtraPestana(documento.pdf_file)
-      case 'descargar': return descargar(documento.pdf_file, documento.nombre_pdf, 'el PDF')
       case 'editar': return editar(documento)
       case 'plantilla': return usarDePlantilla(documento)
       case 'crear-orden': return crearOrden(documento)

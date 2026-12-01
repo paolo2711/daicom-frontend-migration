@@ -1,9 +1,8 @@
-import { usarComoPlantilla } from '@/utils/actions'
+import { accionesDelPdf, usarComoPlantilla } from '@/utils/actions'
 import { CURRENT_DISPATCH_GUIDE_SCHEMA, CURRENT_INVOICE_SCHEMA } from '@/utils/billing/billingDefaults'
 import { ORIGEN } from '@/utils/billing/facturas'
 import { bajaPendienteEnSol } from '@/utils/billing/guias'
 import { ACEPTADA, ENVIADA, POR_ENVIAR, REVISAR, fueraDePlazo } from '@/utils/billing/sunat'
-import { OTRA_PESTANA } from '@/utils/pdf'
 import { mismoFormato } from '@/utils/version'
 
 const delFormato = (vigente) => (comprobante) => mismoFormato(comprobante.schema_version, vigente)
@@ -17,16 +16,7 @@ export const ACCIONES_GUIA = [
     clave: 'info', grupo: 'ver', varios: false,
     icono: 'mdi-information-outline', texto: 'Ver información',
   },
-  {
-    clave: 'pdf', grupo: 'ver', varios: false,
-    icono: 'mdi-open-in-new', texto: OTRA_PESTANA,
-    disponible: ([guia]) => Boolean(guia.pdf),
-  },
-  {
-    clave: 'descargar', grupo: 'ver', varios: false,
-    icono: 'mdi-download', texto: 'Descargar PDF',
-    disponible: ([guia]) => Boolean(guia.pdf),
-  },
+  ...accionesDelPdf(guia => guia.pdf),
   {
     clave: 'xml', grupo: 'ver', varios: false,
     icono: 'mdi-file-code-outline', texto: 'Descargar XML',
@@ -69,16 +59,7 @@ export const ACCIONES_FACTURA = [
     icono: 'mdi-information-outline', texto: 'Ver información',
     visible: ([factura]) => factura.es_fiscal,
   },
-  {
-    clave: 'pdf', grupo: 'ver', varios: false,
-    icono: 'mdi-open-in-new', texto: OTRA_PESTANA,
-    disponible: ([factura]) => Boolean(factura.pdf_url),
-  },
-  {
-    clave: 'descargar', grupo: 'ver', varios: false,
-    icono: 'mdi-download', texto: 'Descargar PDF',
-    disponible: ([factura]) => Boolean(factura.pdf_url),
-  },
+  ...accionesDelPdf(factura => factura.pdf_url),
   {
     clave: 'xml', grupo: 'ver', varios: false,
     icono: 'mdi-file-code-outline', texto: 'Descargar XML',

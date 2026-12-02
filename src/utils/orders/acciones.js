@@ -1,4 +1,5 @@
 import { SIN_CARGO, SIN_COMPROBANTE, marcaDe, puedeMarcarse } from '@/utils/orders/sinFactura'
+import { imprimir } from '@/utils/actions'
 import { COTIZACION, VALORIZACION } from '@/utils/documents/tipos'
 import { esDeServicio, viva } from '@/utils/orders/estado'
 
@@ -6,7 +7,8 @@ import { esDeServicio, viva } from '@/utils/orders/estado'
 // el panel de cobro (ACCIONES_COBRO). Los campos de cada una, en utils/actions.js. Una anulada no tiene ninguna.
 
 const algunaViva = (ordenes) => ordenes.some(viva)
-const yaImpreso = (ordenes) => ordenes.length === 1 && ordenes[0].tiene_ingreso
+const deServicio = (ordenes) => algunaViva(ordenes) && ordenes.every(esDeServicio)
+const conIngreso = (ordenes) => ordenes.length === 1 && Boolean(ordenes[0].ingreso)
 // Un documento tiene un solo cliente: con varios, el back tambien lo rechaza.
 const deUnCliente = (ordenes) => new Set(ordenes.filter(viva).map(o => o.client_data?.id)).size === 1
 const motivoDeClientes = (ordenes) => (deUnCliente(ordenes) ? '' : 'Son de clientes distintos')
@@ -23,12 +25,13 @@ export const ACCIONES_ORDEN = [
     icono: 'mdi-pencil', texto: 'Ver y editar',
     visible: algunaViva,
   },
+  // Una sin ingreso lo genera; una con ingreso lo imprime, como un PDF de cualquier lista.
   {
-    clave: 'ingreso', grupo: 'orden', varios: false,
-    icono: (ordenes) => (yaImpreso(ordenes) ? 'mdi-file-eye-outline' : 'mdi-printer'),
-    texto: (ordenes) => (yaImpreso(ordenes) ? 'Ver ingreso' : 'Imprimir ingreso'),
-    visible: (ordenes) => algunaViva(ordenes) && ordenes.every(esDeServicio),
+    clave: 'generar-ingreso', grupo: 'orden', varios: false,
+    icono: 'mdi-file-document-plus-outline', texto: 'Generar ingreso',
+    visible: (ordenes) => deServicio(ordenes) && !conIngreso(ordenes),
   },
+  { ...imprimir(orden => orden.ingreso, 'orden'), visible: (ordenes) => deServicio(ordenes) && conIngreso(ordenes) },
   // Con varias, un solo documento con los equipos de todas.
   {
     clave: COTIZACION, grupo: 'orden', varios: true,

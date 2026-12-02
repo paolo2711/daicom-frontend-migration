@@ -48,9 +48,9 @@ class OrderDataService {
         return archivoDe(axios.post('orders/vista-previa-ingreso', data, opciones));
     }
 
-    // Donde esta el PDF del ingreso; la orden que todavia no lo tiene, se lo arma.
+    // Donde esta el PDF del ingreso al dia; la orden que todavia no lo tiene, se lo genera.
     ingreso(id) {
-        return axios.get(`orders/${id}/ingreso`, { headers: authHeader() });
+        return axios.post(`orders/${id}/ingreso`, {}, { headers: authHeader() });
     }
 
     servicios() {

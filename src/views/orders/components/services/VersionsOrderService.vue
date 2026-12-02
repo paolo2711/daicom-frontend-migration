@@ -2,7 +2,7 @@
   <div>
     <div v-if="fallo" class="text-caption text-error">No se pudieron traer las versiones.</div>
     <div v-else-if="!versiones.length" class="text-caption text-medium-emphasis">
-      Todavía sin PDF: se arma al imprimir el ingreso.
+      Todavía sin PDF: se genera con «Guardar e imprimir» o «Generar ingreso».
     </div>
     <div v-for="version in versiones" :key="version.id" class="d-flex align-center ga-2 py-1">
       <div class="flex-grow-1">

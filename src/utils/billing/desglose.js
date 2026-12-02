@@ -1,4 +1,4 @@
-import { formaDePago } from '@/utils/billing/facturas'
+import { DEPOSITADA, POR_DEPOSITAR, formaDePago } from '@/utils/billing/facturas'
 import { fechaCorta } from '@/utils/dates'
 import { monto } from '@/utils/money'
 
@@ -7,6 +7,18 @@ import { monto } from '@/utils/money'
 function loQueQueda (saldo, moneda) {
   if (saldo < 0) return { titulo: 'Pagado de más', valor: monto(-saldo, moneda), tono: 'warning' }
   return { titulo: 'Falta cobrar', valor: monto(saldo, moneda), tono: saldo > 0 ? 'error' : 'success' }
+}
+
+// Lo que deposita DAICOM cuando el cliente pago el total: va debajo de la raya, no se le cobra. Siempre en soles.
+function autodetraccionDe (factura) {
+  if (factura.estado_de_la_detraccion === POR_DEPOSITAR) {
+    return { titulo: 'Autodetracción', detalle: 'por depositar', valor: monto(factura.detraccion_en_soles, 'PEN') }
+  }
+  if (factura.estado_de_la_detraccion === DEPOSITADA) {
+    return { titulo: 'Autodetracción', detalle: `depositada ${fechaCorta(factura.autodetraccion.payment_date)}`,
+             valor: monto(factura.autodetraccion.amount, 'PEN') }
+  }
+  return null
 }
 
 // Total, sus notas, la detraccion y lo abonado; con `abonos`, uno por fila.
@@ -34,7 +46,7 @@ export function desgloseDeFactura (factura, abonos = null) {
     filas.push({ titulo: 'Abonado', valor: monto(factura.total_pagado, moneda), resta: true,
                  detalle: n ? `${n} ${n === 1 ? 'abono' : 'abonos'}` : 'Sin abonos' })
   }
-  return { filas, final: loQueQueda(Number(factura.saldo_pendiente), moneda) }
+  return { filas, final: loQueQueda(Number(factura.saldo_pendiente), moneda), aparte: autodetraccionDe(factura) }
 }
 
 // El total de las ordenes en una moneda, como lo manda su resumen. De que se compone, solo si son dos cosas.
@@ -49,5 +61,8 @@ export function desgloseDeOrden (total, titulo) {
             ...resta('Notas de crédito', total.notas), ...resta('Detracción', total.detraccion),
             { titulo: 'Cobrado', valor: monto(total.cobrado, moneda), resta: true }],
     final: loQueQueda(Number(total.falta), moneda),
+    aparte: Number(total.por_depositar)
+      ? { titulo: 'Autodetracción', detalle: 'por depositar', valor: monto(total.por_depositar, 'PEN') }
+      : null,
   }
 }

@@ -165,7 +165,7 @@ import BillingDataService from '@/services/billing/billingDataService'
 import { accionesPara } from '@/utils/actions'
 import { ACCIONES_FACTURA } from '@/utils/billing/acciones'
 import {
-  EMITIR, FILTRO_DE_ESTADO, FILTRO_DE_ORDEN, FILTRO_DE_ORIGEN, PILDORAS_DE_FACTURAS, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, desvincular, eliminar, estadoDe, montoDe, tipoDe,
+  EMITIR, FILTRO_DE_ESTADO, FILTRO_DE_ORDEN, FILTRO_DE_ORIGEN, PILDORAS_DE_FACTURAS, POR_DEPOSITAR, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, desvincular, eliminar, estadoDe, montoDe, tipoDe,
 } from '@/utils/billing/facturas'
 import { preguntarFactura, reintentarFactura } from '@/utils/billing/pendientes'
 import { ACEPTADA, ESTADOS as ESTADOS_SUNAT } from '@/utils/billing/sunat'
@@ -189,7 +189,8 @@ const swal = useSwal()
 const route = useRoute()
 const router = useRouter()
 
-const DETRACCION = [{ title: 'Con detracción', value: 'si' }, { title: 'Sin detracción', value: 'no' }]
+const DETRACCION = [{ title: 'Con detracción', value: 'si' }, { title: 'Sin detracción', value: 'no' },
+                    { title: 'Autodetracción por depositar', value: POR_DEPOSITAR }]
 
 const EN_LA_LISTA_ANGOSTA = ['numero', 'cliente', 'cobro']
 const columnas = computed(() => [

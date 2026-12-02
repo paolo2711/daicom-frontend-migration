@@ -22,13 +22,16 @@ const emit = defineEmits(['update:modelValue'])
 <style scoped>
 .segmentos {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   padding: 0.25rem;
   border-radius: 0.625rem;
   background: rgba(var(--v-theme-on-surface), 0.06);
 }
+/* Iguales mientras entran en una fila; si no, pasan a la siguiente en vez de salirse. */
 .segmento {
   flex: 1 1 0;
+  min-width: max-content;
   padding: 0.4rem 0.75rem;
   border-radius: 0.5rem;
   font-size: 0.875rem;

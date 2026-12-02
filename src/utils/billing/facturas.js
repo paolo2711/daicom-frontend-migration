@@ -59,6 +59,11 @@ export const FORMAS_DE_PAGO = {
   [DETRACCION]: { texto: 'Detracción', icono: 'mdi-bank-outline' },
 }
 export const formaDePago = (abono) => FORMAS_DE_PAGO[abono.payment_method] || { texto: '', icono: 'mdi-cash-register' }
+// La detraccion que deposito DAICOM porque el cliente pago el total: no es un abono.
+export const AUTODETRACCION = 'AUTODETRACCION'
+// `estado_de_la_detraccion` del back.
+export const POR_DEPOSITAR = 'por_depositar'
+export const DEPOSITADA = 'depositada'
 
 // Facturas lista solo las fiscales: el origen es de la app o de KeyFacil, con los nombres de la leyenda.
 export const FILTRO_DE_ORIGEN = [{ title: TIPOS.emitida.texto, value: ORIGEN.APP },

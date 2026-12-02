@@ -26,6 +26,10 @@ export default {
       // ─── DETRACCIÓN (a nivel factura) ───
       detraccion_applies: element.detraccion_applies || false,
       detraccion_amount: element.detraccion_amount != null ? Number(element.detraccion_amount) : 0,
+      // Quien la deposita: el cliente (con o sin su constancia) o DAICOM, si el cliente pago el total.
+      estado_de_la_detraccion: element.estado_de_la_detraccion || '',
+      detraccion_en_soles: element.detraccion_en_soles != null ? Number(element.detraccion_en_soles) : null,
+      autodetraccion: element.autodetraccion || null,
 
       // ─── CRÉDITO: no se cobra hasta due_date ───
       es_credito: element.es_credito || false,

@@ -135,6 +135,13 @@ class BillingDataService {
   deletePayment(id) {
     return axios.delete(`billing/payments/${id}/`, { headers: authHeader() });
   }
+  // Registra o corrige la autodetraccion; responde la fila de la factura.
+  saveAutodetraccion(invoiceId, data) {
+    return axios.put(`billing/invoices/${invoiceId}/autodetraccion/`, data, { headers: authHeader() });
+  }
+  deleteAutodetraccion(invoiceId) {
+    return axios.delete(`billing/invoices/${invoiceId}/autodetraccion/`, { headers: authHeader() });
+  }
 }
 
 export default new BillingDataService();

@@ -22,7 +22,7 @@
           <div class="text-subtitle-2 font-weight-bold mb-2">Historial de Pagos:</div>
 
           <v-alert
-            v-if="abonosDeLaFactura.length === 0"
+            v-if="historial.length === 0"
             type="info"
             variant="text"
             density="compact"
@@ -38,29 +38,27 @@
             lines="two"
           >
             <v-list-item
-              v-for="pago in abonosDeLaFactura"
-              :key="pago.id"
+              v-for="fila in historial"
+              :key="fila.clave"
               class="border-bottom"
             >
               <template #prepend>
                 <v-avatar variant="tonal" size="40">
-                  <v-icon>{{ formaDePago(pago).icono }}</v-icon>
+                  <v-icon>{{ fila.icono }}</v-icon>
                 </v-avatar>
               </template>
 
               <v-list-item-title class="font-weight-bold">
-                {{ monto(pago.amount, monedaActual) }}
+                {{ monto(fila.monto, fila.moneda) }}
               </v-list-item-title>
-              <v-list-item-subtitle>
-                {{ formaDePago(pago).texto }} · {{ fechaCorta(pago.payment_date) }}
-              </v-list-item-subtitle>
-              <v-list-item-subtitle v-if="pago.notes" class="font-italic text-caption">
-                "{{ pago.notes }}"
+              <v-list-item-subtitle>{{ fila.texto }}</v-list-item-subtitle>
+              <v-list-item-subtitle v-if="fila.notas" class="font-italic text-caption">
+                "{{ fila.notas }}"
               </v-list-item-subtitle>
 
               <template #append>
                 <div class="d-flex flex-row align-center">
-                  <v-tooltip location="bottom" v-if="pago.payment_proof">
+                  <v-tooltip location="bottom" v-if="fila.comprobante">
                     <template v-slot:activator="{ props }">
                       <v-btn
                         v-bind="props"
@@ -69,13 +67,13 @@
                         color="primary"
                         variant="text"
                         density="comfortable"
-                        :href="pago.payment_proof"
+                        :href="fila.comprobante"
                         target="_blank"
                       >
                         <v-icon size="small">mdi-file-eye</v-icon>
                       </v-btn>
                     </template>
-                    <span>Ver Comprobante</span>
+                    <span>{{ fila.esAutodetraccion ? 'Ver constancia' : 'Ver Comprobante' }}</span>
                   </v-tooltip>
                   <v-tooltip location="bottom">
                     <template v-slot:activator="{ props }">
@@ -87,12 +85,12 @@
                         variant="text"
                         density="comfortable"
                         class="mr-1"
-                        @click="prepararEdicion(pago)"
+                        @click="fila.editar"
                       >
                         <v-icon size="small">mdi-pencil</v-icon>
                       </v-btn>
                     </template>
-                    <span>Editar Abono</span>
+                    <span>{{ fila.esAutodetraccion ? 'Editar autodetracción' : 'Editar Abono' }}</span>
                   </v-tooltip>
                   <v-tooltip location="bottom">
                     <template v-slot:activator="{ props }">
@@ -103,12 +101,12 @@
                         color="error"
                         variant="text"
                         density="comfortable"
-                        @click="eliminarPago(pago.id)"
+                        @click="fila.eliminar"
                       >
                         <v-icon size="small">mdi-delete</v-icon>
                       </v-btn>
                     </template>
-                    <span>Eliminar Abono</span>
+                    <span>{{ fila.esAutodetraccion ? 'Eliminar autodetracción' : 'Eliminar Abono' }}</span>
                   </v-tooltip>
                 </div>
               </template>
@@ -123,37 +121,35 @@
         </v-alert>
         <v-form v-else ref="liquidarFormRef" @submit.prevent class="pa-4">
           <div class="d-flex align-center justify-space-between mb-3">
-            <div class="text-subtitle-2 font-weight-bold">
-              {{ editando ? 'Editar Abono:' : 'Registrar Nuevo Abono:' }}
-            </div>
+            <div class="text-subtitle-2 font-weight-bold">{{ tituloDelFormulario }}</div>
             <v-tooltip location="top">
               <template v-slot:activator="{ props: tooltipProps }">
                 <v-chip
                   v-bind="tooltipProps"
-                  :color="monedaActual === 'USD' ? 'green-darken-1' : 'blue-darken-1'"
+                  :color="monedaDelFormulario === 'USD' ? 'green-darken-1' : 'blue-darken-1'"
                   variant="tonal"
                   size="small"
                   class="font-weight-bold"
                 >
                   <v-icon start size="14">mdi-cash-multiple</v-icon>
-                  {{ monedaActual }}
+                  {{ monedaDelFormulario }}
                 </v-chip>
               </template>
-              <span>Se liquida en {{ nombreDeMoneda(monedaActual) }}</span>
+              <span>Se liquida en {{ nombreDeMoneda(monedaDelFormulario) }}</span>
             </v-tooltip>
           </div>
           <segmented-field v-model="payment_data.payment_method" :opciones="formas" />
           <button type="button" class="sugerido con-marca my-3" :disabled="!seSugiere"
                   @click="payment_data.amount = sugerido.valor">
             <span>{{ sugerido.texto }}</span>
-            <strong>{{ monto(sugerido.valor, monedaActual) }}</strong>
+            <strong>{{ monto(sugerido.valor, monedaDelFormulario) }}</strong>
             <span class="usar"><v-icon size="16" start>mdi-arrow-down-bold-circle-outline</v-icon>Usar este monto</span>
           </button>
           <v-row density="compact">
             <v-col cols="12" md="6">
               <v-text-field
                 v-model="payment_data.amount"
-                :label="`Monto Pagado (${simboloDe(monedaActual)})`"
+                :label="`${esAutodetraccion ? 'Monto depositado' : 'Monto Pagado'} (${simboloDe(monedaDelFormulario)})`"
                 variant="outlined"
                 density="compact"
                 type="number"
@@ -165,7 +161,7 @@
             </v-col>
             <v-col cols="12" md="6">
               <date-picker
-                label="Fecha de Pago"
+                :label="esAutodetraccion ? 'Fecha del depósito' : 'Fecha de Pago'"
                 :date="payment_data.payment_date"
                 @setPickedDate="(value) => (payment_data.payment_date = value)"
               />
@@ -184,7 +180,7 @@
             <v-col cols="12">
               <v-file-input
                 v-model="file"
-                :label="payment_data.payment_method === DETRACCION ? 'Constancia de detracción (opcional)' : 'Boleta o voucher (opcional)'"
+                :label="nombreDelArchivo"
                 prepend-inner-icon="mdi-camera"
                 variant="outlined"
                 density="compact"
@@ -203,7 +199,8 @@
                 <v-btn v-if="!anulada(invoice || {})" color="primary" variant="flat" elevation="2"
           class="text-white font-weight-bold rounded-lg px-6"
           :loading="is_on_sending_process" :disabled="!payment_data.payment_method || !payment_data.amount" @click="save">
-          {{ editando ? 'Guardar Cambios' : 'Registrar Abono' }}
+          {{ editando || editandoAutodetraccion ? 'Guardar Cambios'
+            : esAutodetraccion ? 'Registrar autodetracción' : 'Registrar Abono' }}
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -222,7 +219,7 @@ import DatePicker from '@/components/commonComponents/DatePicker.vue'
 import BaseModalHeader from '@/components/commonComponents/BaseModalHeader.vue'
 import { fechaCorta, hoyISO } from '@/utils/dates'
 import SegmentedField from '@/components/shared/SegmentedField.vue'
-import { DETRACCION, FORMAS_DE_PAGO, anulada, formaDePago, nombreDe } from '@/utils/billing/facturas'
+import { AUTODETRACCION, DETRACCION, FORMAS_DE_PAGO, anulada, formaDePago, nombreDe } from '@/utils/billing/facturas'
 import { monto, nombreDe as nombreDeMoneda, simboloDe } from '@/utils/money'
 import { avisarHecho } from '@/utils/documents/avisos'
 import { mensajeDeError } from '@/utils/errors'
@@ -261,7 +258,24 @@ const is_on_sending_process = ref(false)
 const file = ref(null)
 const editando = ref(false)
 const pago_id_editar = ref(null)
+const editandoAutodetraccion = ref(false)
 const liquidarFormRef = ref(null)
+
+// La que deposito DAICOM: va en el historial, pero no es un abono ni suma a lo abonado. Siempre en soles.
+const autodetraccion = computed(() => props.invoice?.autodetraccion || null)
+const historial = computed(() => [
+  ...abonosDeLaFactura.value.map(pago => ({
+    clave: pago.id, monto: pago.amount, moneda: monedaActual.value, icono: formaDePago(pago).icono, notas: pago.notes,
+    texto: `${formaDePago(pago).texto} · ${fechaCorta(pago.payment_date)}`, comprobante: pago.payment_proof,
+    editar: () => prepararEdicion(pago), eliminar: () => eliminarPago(pago.id),
+  })),
+  ...(autodetraccion.value ? [{
+    clave: AUTODETRACCION, monto: autodetraccion.value.amount, moneda: 'PEN', icono: 'mdi-bank-outline',
+    esAutodetraccion: true, notas: autodetraccion.value.notes,
+    texto: `Autodetracción · la depositó DAICOM · ${fechaCorta(autodetraccion.value.payment_date)}`,
+    comprobante: autodetraccion.value.payment_proof, editar: prepararAutodetraccion, eliminar: eliminarAutodetraccion,
+  }] : []),
+])
 
 const payment_data = reactive({
   amount: '',
@@ -270,13 +284,31 @@ const payment_data = reactive({
   payment_date: hoyISO()
 })
 
-const formas = computed(() => Object.entries(FORMAS_DE_PAGO).map(([valor, { texto }]) =>
-  ({ valor, texto, desactivada: valor === DETRACCION && !props.invoice?.es_fiscal })))
-const sugerido = computed(() => (payment_data.payment_method === DETRACCION
-  ? { texto: 'Detracción de la factura', valor: props.invoice?.detraccion_sin_constancia || 0 }
-  : { texto: 'Falta cobrar', valor: saldo.value }))
-// Al editar un abono, lo que falta ya lo descuenta: no es un monto que ponerle.
-const seSugiere = computed(() => !editando.value && sugerido.value.valor > 0
+const formas = computed(() => [
+  ...Object.entries(FORMAS_DE_PAGO).map(([valor, { texto }]) => ({ valor, texto })),
+  { valor: AUTODETRACCION, texto: 'Autodetracción' },
+].map(forma => ({ ...forma, desactivada: [DETRACCION, AUTODETRACCION].includes(forma.valor) && !props.invoice?.es_fiscal })))
+const esAutodetraccion = computed(() => payment_data.payment_method === AUTODETRACCION)
+const monedaDelFormulario = computed(() => (esAutodetraccion.value ? 'PEN' : monedaActual.value))
+const tituloDelFormulario = computed(() => {
+  if (editandoAutodetraccion.value) return 'Editar autodetracción:'
+  if (editando.value) return 'Editar Abono:'
+  return esAutodetraccion.value ? 'Registrar autodetracción:' : 'Registrar Nuevo Abono:'
+})
+const nombreDelArchivo = computed(() => {
+  if (editandoAutodetraccion.value) return 'Otra constancia de autodetracción (opcional)'
+  if (esAutodetraccion.value) return 'Constancia de autodetracción'
+  return payment_data.payment_method === DETRACCION ? 'Constancia de detracción (opcional)' : 'Boleta o voucher (opcional)'
+})
+const sugerido = computed(() => {
+  if (esAutodetraccion.value) return { texto: 'Detracción de la factura', valor: props.invoice?.detraccion_en_soles || 0 }
+  if (payment_data.payment_method === DETRACCION) {
+    return { texto: 'Detracción de la factura', valor: props.invoice?.detraccion_sin_constancia || 0 }
+  }
+  return { texto: 'Falta cobrar', valor: saldo.value }
+})
+// Al editar, lo que falta ya lo descuenta: no es un monto que ponerle.
+const seSugiere = computed(() => !editando.value && !editandoAutodetraccion.value && sugerido.value.valor > 0
   && Number(payment_data.amount) !== sugerido.value.valor)
 
 const resetLocalForm = () => {
@@ -287,6 +319,7 @@ const resetLocalForm = () => {
   file.value = null
   editando.value = false
   pago_id_editar.value = null
+  editandoAutodetraccion.value = false
   if (liquidarFormRef.value) liquidarFormRef.value.resetValidation()
 }
 
@@ -298,7 +331,63 @@ watch(() => props.modelValue, (val) => {
   }
 })
 
+function prepararAutodetraccion () {
+  resetLocalForm()
+  editandoAutodetraccion.value = true
+  payment_data.amount = autodetraccion.value.amount
+  payment_data.payment_method = AUTODETRACCION
+  payment_data.payment_date = autodetraccion.value.payment_date
+  payment_data.notes = autodetraccion.value.notes || ''
+}
+
+// Un abono y la autodetraccion se guardan en lugares distintos: uno no se convierte en la otra.
+function porQueNoSeGuarda () {
+  if (editando.value && esAutodetraccion.value) {
+    return 'Un abono no se pasa a autodetracción: elimine el abono y registre la autodetracción con su constancia.'
+  }
+  if (editandoAutodetraccion.value && !esAutodetraccion.value) {
+    return 'La autodetracción no se pasa a abono: elimínela y registre el abono.'
+  }
+  if (!editandoAutodetraccion.value && esAutodetraccion.value && autodetraccion.value) {
+    return 'Esta factura ya tiene autodetracción: corríjala con el lápiz de su fila.'
+  }
+  return ''
+}
+
+function guardarAutodetraccion () {
+  const data = new FormData()
+  data.append('amount', payment_data.amount)
+  data.append('payment_date', payment_data.payment_date)
+  data.append('notes', payment_data.notes || '')
+  if (file.value) data.append('payment_proof', file.value)
+  const hecho = editandoAutodetraccion.value ? 'Autodetracción actualizada' : 'Autodetracción registrada'
+  return BillingDataService.saveAutodetraccion(props.invoice.id, data).then(({ data: fila }) => {
+    closeDialog()
+    avisarHecho(hecho, fila)
+  })
+}
+
+function eliminarAutodetraccion () {
+  Swal.fire({
+    title: '¿Eliminar la autodetracción?',
+    text: 'Se borrará el registro y su constancia.',
+    icon: 'warning',
+    showCancelButton: true,
+    cancelButtonText: 'Cancelar',
+    confirmButtonText: 'Sí, eliminar'
+  }).then((result) => {
+    if (!result.isConfirmed) return
+    BillingDataService.deleteAutodetraccion(props.invoice.id).then(() => {
+      closeDialog()
+      Toast.fire({ timer: 2200, icon: 'success', title: 'Autodetracción eliminada' })
+    }).catch((error) => {
+      Swal.fire('No se eliminó', mensajeDeError(error, 'No se pudo eliminar la autodetracción.'), 'error')
+    })
+  })
+}
+
 const prepararEdicion = (pago) => {
+  editandoAutodetraccion.value = false
   editando.value = true
   pago_id_editar.value = pago.id
   payment_data.amount = pago.amount
@@ -309,8 +398,19 @@ const prepararEdicion = (pago) => {
 }
 
 const save = async () => {
+  const motivo = porQueNoSeGuarda()
+  if (motivo) return Swal.fire('No se guardó', motivo, 'info')
   const { valid } = await liquidarFormRef.value.validate()
-  if (valid) {
+  if (valid && esAutodetraccion.value) {
+    is_on_sending_process.value = true
+    guardarAutodetraccion()
+      .catch((err) => {
+        Swal.fire('Operación rechazada', mensajeDeError(err, 'No se pudo guardar la autodetracción.'), 'error')
+      })
+      .finally(() => {
+        is_on_sending_process.value = false
+      })
+  } else if (valid) {
     is_on_sending_process.value = true
 
     const data = new FormData()

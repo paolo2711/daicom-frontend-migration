@@ -12,7 +12,7 @@
       </base-modal-header>
 
       <v-card-text class="pa-0">
-        <div v-if="desglose" class="pa-4 pb-0">
+        <div v-if="desglose" class="pa-4">
           <amount-breakdown v-bind="desglose" />
         </div>
         <div

@@ -17,9 +17,7 @@
       <span class="text-no-wrap" :class="final.tono && `text-${final.tono}`">{{ final.valor }}</span>
     </div>
     <div v-if="aparte" class="fila aparte">
-      <span class="text-truncate">
-        {{ aparte.titulo }}<span v-if="aparte.detalle" class="text-medium-emphasis"> · {{ aparte.detalle }}</span>
-      </span>
+      <span class="text-truncate">{{ aparte.titulo }}{{ aparte.detalle ? ` · ${aparte.detalle}` : '' }}</span>
       <span class="text-no-wrap">{{ aparte.valor }}</span>
     </div>
   </div>
@@ -50,9 +48,9 @@ defineProps({
   border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
   font-weight: 600;
 }
+/* Una nota de lo que queda, sin raya propia: no es parte de la resta. */
 .aparte {
-  margin-top: 0.375rem;
-  padding-top: 0.375rem;
-  border-top: thin dashed rgba(var(--v-border-color), var(--v-border-opacity));
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 </style>

@@ -42,14 +42,14 @@
 
       <form-footer accion="Guardar orden" :listo="sePuedeGuardar" :ocupado="is_on_sending_process"
                    :vista="esDeServicio(order) ? vista : null" :titulo="titulo"
-                   accion-en-vista="Guardar e imprimir" icono-en-vista="mdi-printer"
+                   :accion-en-vista="SE_IMPRIME_AQUI ? 'Guardar e imprimir' : ''" icono-en-vista="mdi-printer"
                    @cancelar="salir" @confirmar="save()" @confirmar-en-vista="save(true)">
         <template #inicio>
           <resumen-equipos :filas="items_to_save" :por-tipo="esDeServicio(order)" />
         </template>
         <template v-if="esDeServicio(order)" #extra>
           <v-btn variant="tonal" class="font-weight-bold px-4" prepend-icon="mdi-printer"
-                 :disabled="!sePuedeGuardar || is_on_sending_process" @click="save(true)">
+                 :disabled="!sePuedeGuardar || is_on_sending_process || !SE_IMPRIME_AQUI" @click="save(true)">
             Guardar e imprimir
           </v-btn>
         </template>
@@ -78,7 +78,8 @@ import ResumenEquipos from './ResumenEquipos.vue'
 import DialogCertificateOwners from './services/DialogCertificateOwners.vue'
 import VersionsOrderService from './services/VersionsOrderService.vue'
 import FormFooter from '@/components/shared/FormFooter.vue'
-import { abrirIngreso } from '@/utils/orders/ingreso'
+import { imprimirIngreso } from '@/utils/orders/ingreso'
+import { SE_IMPRIME_AQUI } from '@/utils/pdf'
 import ClientDataService from '@/services/clients/clientDataService'
 import { sinServicio, useOrderServices } from '@/composables/useOrderServices'
 
@@ -214,7 +215,7 @@ async function calculateNextNumber() {
   }
 }
 
-// Con `imprimir`, despues de guardar abre el PDF del ingreso.
+// Con `imprimir`, despues de guardar manda el ingreso al dia a la impresora.
 async function save(imprimir = false) {
   if (items_to_save.value.length === 0) return
   is_on_sending_process.value = true
@@ -223,7 +224,7 @@ async function save(imprimir = false) {
     if (editando.value) {
       const id = editando.value.id
       await guardarEdicion()
-      if (imprimir) await imprimirIngreso(id)
+      if (imprimir) await imprimirGuardada(id)
       return
     }
     const payload_orden = { client: order.value.client, order_type: order.value.order_type }
@@ -244,7 +245,7 @@ async function save(imprimir = false) {
       $swal.fire({ icon: 'warning', title: 'La orden se guardó, sin estos documentos',
                    text: `${fallaron.join(' ')} Súbelos desde «Ver y editar».` })
     }
-    if (imprimir) await imprimirIngreso(data.id)
+    if (imprimir) await imprimirGuardada(data.id)
   } catch (error) {
     const data = error.response?.data
     formRef.value?.marcarErrores(data?.filas)
@@ -268,9 +269,9 @@ async function guardarEdicion() {
   emit('guardada', orden)
 }
 
-// Ya guardada: si el PDF falla, la orden sigue guardada y se imprime desde su menu.
-const imprimirIngreso = (id) => abrirIngreso(id).catch(error => $swal.fire('La orden se guardó',
-  mensajeDeError(error, 'No se pudo abrir el ingreso: imprímalo desde el menú de la orden.'), 'warning'))
+// Ya guardada: si el PDF falla, la orden sigue guardada y el ingreso se genera desde su menu.
+const imprimirGuardada = (id) => imprimirIngreso(id).catch(error => $swal.fire('La orden se guardó',
+  mensajeDeError(error, 'No se pudo generar el ingreso: genérelo desde el menú de la orden.'), 'warning'))
 
 const vista = reactive(usePdfPreview(
   () => OrderDataService.vistaPreviaIngreso({ client: order.value.client, items: items_to_save.value }),

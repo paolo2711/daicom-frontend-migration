@@ -1,7 +1,7 @@
 <template>
   <detail-panel :titulo="TITULOS[clave]" @cerrar="emit('cerrar')">
     <template v-if="clave === 'detraccion'">
-      <v-select v-model="datos.detraccion.codigo" :items="codigos" :item-title="nombreDelCodigo" item-value="codigo"
+      <v-select v-model="datos.detraccion.codigo" :items="codigos" :item-title="nombreDeDetraccion" item-value="codigo"
                 label="Código del bien o servicio" v-bind="CAMPO" />
       <card-invoice-summary :cuenta="cuenta" :moneda="datos.moneda" />
       <div v-if="cuenta.detraccion.aplica" class="text-caption text-medium-emphasis">
@@ -42,6 +42,7 @@
 import { onMounted, ref } from 'vue'
 import DetailPanel from '@/components/shared/DetailPanel.vue'
 import BillingDataService from '@/services/billing/billingDataService'
+import { nombreDeDetraccion } from '@/utils/billing/facturas'
 import { ACEPTADA } from '@/utils/billing/sunat'
 import { fechaCorta } from '@/utils/dates'
 import { CAMPO } from '@/utils/fields'
@@ -62,7 +63,6 @@ const emit = defineEmits(['cerrar'])
 
 const TITULOS = { detraccion: 'Detracción', moneda: 'Moneda y tipo de cambio', orden_de_compra: 'Orden de compra',
                   guias: 'Guías de remisión', observaciones: 'Observaciones' }
-const nombreDelCodigo = (c) => `(${c.codigo}) ${c.nombre} · ${Number(c.porcentaje)} %`
 
 const guias = ref([])
 const cargando = ref(false)

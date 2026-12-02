@@ -7,6 +7,10 @@ export default {
 
     return {
       id: element.id,
+      serie: element.serie || '',
+      correlativo: element.correlativo ?? null,
+      cliente_id: element.cliente_id ?? null,
+      codigo_de_detraccion: element.codigo_de_detraccion || '',
       invoice_number: element.invoice_number || null,
       invoice_date: element.invoice_date || null,
       amount: element.amount != null ? Number(element.amount) : 0,
@@ -22,6 +26,10 @@ export default {
       // ─── DETRACCIÓN (a nivel factura) ───
       detraccion_applies: element.detraccion_applies || false,
       detraccion_amount: element.detraccion_amount != null ? Number(element.detraccion_amount) : 0,
+      // Quien la deposita: el cliente (con o sin su constancia) o DAICOM, si el cliente pago el total.
+      estado_de_la_detraccion: element.estado_de_la_detraccion || '',
+      detraccion_en_soles: element.detraccion_en_soles != null ? Number(element.detraccion_en_soles) : null,
+      autodetraccion: element.autodetraccion || null,
 
       // ─── CRÉDITO: no se cobra hasta due_date ───
       es_credito: element.es_credito || false,
@@ -42,13 +50,16 @@ export default {
       ordenes_vinculadas: element.ordenes_vinculadas || [],
       cliente: element.cliente || null,
 
-      // Lo de SUNAT, en blanco si no la emitio la app.
+      // Lo de SUNAT: en blanco la subida y la interna, salvo que se anulen.
       estado_sunat: element.estado_sunat || '',
       xml: element.xml || null,
       cdr: element.cdr || null,
       respuesta: element.respuesta || {},
+      origen: element.origen || '',
       anulable: element.anulable || false,
       se_anula_en_la_app: element.se_anula_en_la_app || false,
+      se_puede_anular: element.se_puede_anular || false,
+      se_edita: element.se_edita || false,
       baja_en_proceso: element.baja_en_proceso || false,
       reintentar_hasta: element.reintentar_hasta || null,
       // Sus notas de credito y lo que bajaron.

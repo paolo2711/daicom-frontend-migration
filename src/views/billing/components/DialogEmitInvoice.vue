@@ -19,17 +19,17 @@
                     {{ clienteInicial.address }}
                   </div>
                   <v-row dense>
-                    <v-col v-bind="ancho(apilado, 4)">
+                    <v-col v-bind="anchoEnPanel(apilado, 4)">
                       <date-picker :date="datos.fecha" label="Fecha de emisión" :min="fechas.desde"
                                    :max="fechas.hasta" :campo="CAMPO" @setPickedDate="f => (datos.fecha = f)" />
                     </v-col>
-                    <v-col v-bind="ancho(apilado, 4)">
+                    <v-col v-bind="anchoEnPanel(apilado, 4)">
                       <v-text-field :model-value="textoDeMoneda" label="Moneda y tipo de cambio" readonly
                                     append-inner-icon="mdi-pencil" class="cursor-pointer" v-bind="CAMPO"
                                     :class="{ 'campo-abierto': abierto?.clave === 'moneda' }"
                                     @click="abrir('moneda')" />
                     </v-col>
-                    <v-col v-if="!ordenes.length" v-bind="ancho(apilado, 4)">
+                    <v-col v-if="!ordenes.length" v-bind="anchoEnPanel(apilado, 4)">
                       <segmented-field v-model="tipoDeOrden" :opciones="TIPOS_DE_ORDEN" />
                     </v-col>
                   </v-row>
@@ -135,8 +135,8 @@ import { CURRENT_INVOICE_SCHEMA, itemDeFactura } from '@/utils/billing/billingDe
 import { debounce } from '@/utils/debounce'
 import { mensajeDeError } from '@/utils/errors'
 import { copiarDebajo } from '@/utils/lists'
-import { CAMPO } from '@/utils/fields'
-import { MONEDAS, monto } from '@/utils/money'
+import { CAMPO, anchoEnPanel } from '@/utils/fields'
+import { monedaYCambio, monto } from '@/utils/money'
 import { ALQUILER, SERVICIO } from '@/utils/orders/estado'
 import CardInvoiceSummary from './CardInvoiceSummary.vue'
 import PanelInvoiceOption from './PanelInvoiceOption.vue'
@@ -153,7 +153,6 @@ const swal = useSwal()
 const SIN_CUENTA = { importes: [], gravado: 0, igv: 0, total: 0, por_cobrar: 0, en_letras: '',
                      cuotas: { suman: 0, falta: 0 }, detraccion: { aplica: false, porcentaje: 0, monto: 0, en_soles: 0 } }
 const TIPOS_DE_ORDEN = [{ valor: SERVICIO, texto: 'Servicio' }, { valor: ALQUILER, texto: 'Alquiler' }]
-const ancho = (apilado, md) => (apilado ? { cols: 12 } : { cols: 12, md })
 
 const dialog = ref(false)
 const pestana = ref('info')
@@ -183,9 +182,7 @@ const { asa, arrastrable, claseDe, clave } = useRowDrag(items)
 const { errores, marcarErrores } = useRowErrors(items)
 const indiceAbierto = computed(() => items.value.indexOf(abierto.value?.item))
 const sePuedeEmitir = computed(() => Boolean(clienteId.value && items.value.length))
-const nombreDeMoneda = (valor) => MONEDAS.find(m => m.value === valor)?.title ?? valor
-const textoDeMoneda = computed(() => (datos.value.moneda === 'PEN' ? nombreDeMoneda('PEN')
-  : `${nombreDeMoneda(datos.value.moneda)} · 1 = ${datos.value.tipo_de_cambio || '?'} soles`))
+const textoDeMoneda = computed(() => monedaYCambio(datos.value.moneda, datos.value.tipo_de_cambio))
 const resumen = computed(() => [clienteInicial.value?.name, datos.value.moneda,
   datos.value.forma_de_pago === 'credito' ? 'Crédito' : 'Contado'].filter(Boolean).join(' · '))
 

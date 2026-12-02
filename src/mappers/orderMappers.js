@@ -21,6 +21,8 @@ export default {
       observaciones: element.observaciones || '',
       
       progreso: element.progreso || { total: 0, listos: 0 },
+      // La direccion de la ultima version del PDF del ingreso, o null si no tiene.
+      ingreso: element.ingreso || null,
 
       // ─── RELACIONES (Protección contra "undefined.length") ───
       // La fila no las trae: null hasta que se piden sus lineas.

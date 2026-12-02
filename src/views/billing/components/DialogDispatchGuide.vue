@@ -16,18 +16,18 @@
                   <client-lookup-bar v-model="clienteId" :seed="clienteInicial" :forma="apilado ? 'apilada' : 'mitades'"
                                      :campo="CAMPO" @client-selected="c => (clienteInicial = c)" />
                   <v-row dense>
-                    <v-col v-bind="ancho(apilado, 4)">
+                    <v-col v-bind="anchoEnPanel(apilado, 4)">
                       <v-select v-model="datos.motivo.codigo" :items="motivos" item-title="nombre" item-value="codigo"
                                 label="Motivo de traslado" v-bind="CAMPO" />
                     </v-col>
-                    <v-col v-if="datos.motivo.codigo === OTROS" v-bind="ancho(apilado, 8)">
+                    <v-col v-if="datos.motivo.codigo === OTROS" v-bind="anchoEnPanel(apilado, 8)">
                       <v-combobox v-model="datos.motivo.descripcion" :items="MOTIVOS_SUGERIDOS"
                                   :custom-filter="contieneSinTildes" label="¿Cuál es el motivo? (opcional)"
                                   hide-no-data v-bind="CAMPO" />
                     </v-col>
                   </v-row>
                   <v-row dense>
-                    <v-col v-for="lugar in LUGARES" :key="lugar.clave" v-bind="ancho(apilado, 6)">
+                    <v-col v-for="lugar in LUGARES" :key="lugar.clave" v-bind="anchoEnPanel(apilado, 6)">
                       <section class="seccion">
                         <div class="titulo-de-seccion">{{ lugar.titulo }}</div>
                         <ubigeo-field v-model="datos[lugar.clave].ubigeo" />
@@ -41,15 +41,15 @@
 
                 <div v-else class="d-flex flex-column ga-3">
                   <v-row dense>
-                    <v-col v-bind="ancho(apilado, 4)">
+                    <v-col v-bind="anchoEnPanel(apilado, 4)">
                       <date-picker :date="datos.fecha_traslado" label="Fecha del traslado" :min="hoy" :campo="CAMPO"
                                    @setPickedDate="f => (datos.fecha_traslado = f)" />
                     </v-col>
-                    <v-col v-bind="ancho(apilado, 4)">
+                    <v-col v-bind="anchoEnPanel(apilado, 4)">
                       <v-text-field v-model="datos.bultos" type="number" min="0" label="Bultos o pallets (opcional)"
                                     v-bind="CAMPO" />
                     </v-col>
-                    <v-col v-bind="ancho(apilado, 4)">
+                    <v-col v-bind="anchoEnPanel(apilado, 4)">
                       <v-text-field v-model="datos.peso" type="number" min="0" label="Peso total" suffix="kg"
                                     :placeholder="pesoDeLosItems ? String(pesoDeLosItems) : ''" persistent-placeholder
                                     :hint="pesoDeLosItems ? 'Vacío, va la suma de los ítems' : ''" persistent-hint
@@ -141,7 +141,7 @@ import { MOTIVOS_SUGERIDOS, OTROS } from '@/utils/billing/guias'
 import { hoyISO } from '@/utils/dates'
 import { mensajeDeError } from '@/utils/errors'
 import { copiarDebajo } from '@/utils/lists'
-import { CAMPO } from '@/utils/fields'
+import { CAMPO, anchoEnPanel } from '@/utils/fields'
 import { contieneSinTildes } from '@/utils/text'
 import PanelDispatchGuide from './PanelDispatchGuide.vue'
 import RowDispatchGuide from './RowDispatchGuide.vue'
@@ -156,7 +156,6 @@ const LUGARES = [{ clave: 'partida', titulo: 'Origen' }, { clave: 'llegada', tit
 // SUNAT no recibe un traslado que empieza antes de emitir la guia.
 const hoy = hoyISO()
 // En la franja de arriba los campos van en la reticula de 4 columnas; en la columna angosta, uno por fila.
-const ancho = (apilado, md) => (apilado ? { cols: 12 } : { cols: 12, md })
 
 const dialog = ref(false)
 // En franja, los datos se pliegan a una linea para dejar la altura a los items.

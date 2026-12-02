@@ -211,9 +211,6 @@
 <script setup>
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useAppStore } from '@/stores/appStore'
-import { Toast } from '@/plugins/alerts'
-import { mensajeDeError } from '@/utils/errors'
-import { abrirIngreso } from '@/utils/orders/ingreso'
 import OrderDataService from '@/services/orders/orderDataService'
 import ClientSelect from '@/components/shared/ClientSelect.vue'
 import OrderPills from '../OrderPills.vue'
@@ -396,14 +393,9 @@ const manejarClicFila = (event, { item }) => {
 const editarOrdenRef = ref(null)
 const abrirEditarOrden = (o) => editarOrdenRef.value?.editar(o)
 
-const imprimirIngreso = (o) => abrirIngreso(o.id)
-  .catch(error => Toast.fire({ ...appStore.toastErrorRed,
-                               title: mensajeDeError(error, 'No se pudo abrir el ingreso.') }))
-
 const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu, accionesDe, accionesDeCobro, ejecutarAccion } =
   useOrderActions(orders, ordenes_seleccionadas, {
     editar: abrirEditarOrden,
-    imprimirIngreso,
     abrirCobro,
   })
 

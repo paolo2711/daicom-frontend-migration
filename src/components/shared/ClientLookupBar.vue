@@ -63,6 +63,8 @@ const props = defineProps({
   // 'mitades': cliente y RUC/DNI en 7/5 de la fila. 'ajustada': el RUC/DNI mide lo que su dato
   // (11 cifras) y el cliente toma el resto. 'apilada': uno debajo del otro, para una columna angosta.
   forma: { type: String, default: 'mitades' },
+  // Un RUC/DNI que ya se conoce (el leido de un PDF): queda escrito para buscarlo con la lupa.
+  documento: { type: String, default: '' },
 })
 
 const COLUMNAS = {
@@ -73,7 +75,8 @@ const COLUMNAS = {
 
 const emit = defineEmits(['update:modelValue', 'client-selected'])
 
-const documentoBuscar = ref('')
+const documentoBuscar = ref(props.documento)
+watch(() => props.documento, (documento) => { documentoBuscar.value = documento })
 const dialogAbierto = ref(false)
 
 // El cliente vinculado, para que se vea aunque no venga en la tanda que trajo el

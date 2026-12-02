@@ -82,7 +82,7 @@ import PdfSplitView from '@/components/shared/PdfSplitView.vue'
 import StateLegend from '@/components/shared/StateLegend.vue'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useDateRangeFilter } from '@/composables/useDateRangeFilter'
-import { useDownload } from '@/composables/useDownload'
+import { CLAVES_DEL_PDF, usePdfActions } from '@/composables/usePdfActions'
 import { useEmissionPanel } from '@/composables/useEmissionPanel'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePage } from '@/composables/usePage'
@@ -185,12 +185,11 @@ async function resolver (accion, guia) {
 
 
 const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(guias)
-const { descargar } = useDownload()
+const delPdf = usePdfActions()
 const accionesDe = (filas) => accionesPara(ACCIONES_GUIA, filas, () => true)
 function ejecutarAccion (clave, [guia]) {
+  if (CLAVES_DEL_PDF.includes(clave)) return delPdf(clave, guia.pdf, guia.nombre_pdf)
   switch (clave) {
-    case 'pdf': return abrirEnOtraPestana(guia.pdf)
-    case 'descargar': return descargar(guia.pdf, guia.nombre_pdf, 'el PDF')
     case 'xml': return abrirEnOtraPestana(guia.xml)
     case 'cdr': return abrirEnOtraPestana(guia.cdr)
     case 'consultar': return resolver(preguntarGuia, guia)

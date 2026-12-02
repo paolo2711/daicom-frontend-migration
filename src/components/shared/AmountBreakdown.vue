@@ -16,6 +16,10 @@
       <span>{{ final.titulo }}</span>
       <span class="text-no-wrap" :class="final.tono && `text-${final.tono}`">{{ final.valor }}</span>
     </div>
+    <div v-if="aparte" class="fila aparte">
+      <span class="text-truncate">{{ aparte.titulo }}{{ aparte.detalle ? ` · ${aparte.detalle}` : '' }}</span>
+      <span class="text-no-wrap">{{ aparte.valor }}</span>
+    </div>
   </div>
 </template>
 
@@ -25,6 +29,7 @@ defineProps({
   filas: { type: Array, required: true },  // [{ titulo, valor, detalle, resta }], con el valor ya en su moneda
   final: { type: Object, required: true },  // { titulo, valor, tono }
   total: { type: Object, default: null },  // { titulo, valor }: en grande arriba, y las filas quedan en gris
+  aparte: { type: Object, default: null },  // { titulo, valor, detalle }: debajo de la raya, no entra en la resta
 })
 </script>
 
@@ -42,5 +47,10 @@ defineProps({
   padding-top: 0.375rem;
   border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
   font-weight: 600;
+}
+/* Una nota de lo que queda, sin raya propia: no es parte de la resta. */
+.aparte {
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 </style>

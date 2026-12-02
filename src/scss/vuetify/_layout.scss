@@ -93,11 +93,13 @@ a { text-decoration: none; }
   box-shadow: none !important;
 }
 
-/* Bordes de la tarjeta de los modales: dialog-premium y el panel lateral (FloatingSidePanel). */
+/* Bordes de la tarjeta de los modales: dialog-premium y el panel lateral (FloatingSidePanel).
+   Lo que no entra en la pantalla se desplaza; el recorte mantiene las esquinas. */
 .dialog-premium .v-overlay__content > .v-card,
 .panel-lateral .v-overlay__content > .v-card {
   border-radius: 21px !important;
-  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
 }
 
 .v-theme--light.dialog-premium .v-overlay__content > .v-card,

@@ -4,10 +4,16 @@ import { avisarHecho } from '@/utils/documents/avisos'
 import { mensajeDeError } from '@/utils/errors'
 import { importe, monto } from '@/utils/money'
 import { vencimiento } from '@/utils/orders/cobro'
-import { ABONADO, ANULADA, CREDITO, DEUDA, ESTADOS, EXCEDIDO, PAGADO, tonoDe } from '@/utils/orders/estado'
+import { ABONADO, ALQUILER, ANULADA, CREDITO, DEUDA, ESTADOS, EXCEDIDO, PAGADO, SERVICIO, tonoDe } from '@/utils/orders/estado'
 import { ACEPTADA as ACEPTADA_SUNAT, ESTADOS as ESTADOS_SUNAT, POR_ENVIAR, RECHAZADA, REVISAR } from '@/utils/billing/sunat'
 
 // Lo de una factura que comparten la pestaña Facturas y el panel de la orden.
+
+// De donde salio, el `origen` del back.
+export const ORIGEN = { APP: 'app', KEYFACIL: 'keyfacil', INTERNA: 'interna' }
+
+// Un codigo de detraccion del back (`codigos_de_detraccion`), como se elige en una lista.
+export const nombreDeDetraccion = (c) => `(${c.codigo}) ${c.nombre} · ${Number(c.porcentaje)} %`
 
 export function estadoDe (factura) {
   const estado = ESTADOS[factura.estado] ? factura.estado : DEUDA
@@ -27,7 +33,7 @@ const SIN_COMPROBANTE = { texto: 'Sin comprobante', icono: 'mdi-file-remove-outl
 
 export function tipoDe (factura) {
   if (!factura.es_fiscal) return SIN_COMPROBANTE
-  if (!factura.estado_sunat) return TIPOS.keyfacil
+  if (factura.origen === ORIGEN.KEYFACIL) return TIPOS.keyfacil
   if ([POR_ENVIAR, RECHAZADA, REVISAR].includes(factura.estado_sunat)) {
     return { ...TIPOS.alerta, texto: ESTADOS_SUNAT[factura.estado_sunat].texto }
   }
@@ -53,7 +59,18 @@ export const FORMAS_DE_PAGO = {
   [DETRACCION]: { texto: 'Detracción', icono: 'mdi-bank-outline' },
 }
 export const formaDePago = (abono) => FORMAS_DE_PAGO[abono.payment_method] || { texto: '', icono: 'mdi-cash-register' }
+// La detraccion que deposito DAICOM porque el cliente pago el total: no es un abono.
+export const AUTODETRACCION = 'AUTODETRACCION'
+// `estado_de_la_detraccion` del back.
+export const POR_DEPOSITAR = 'por_depositar'
+export const DEPOSITADA = 'depositada'
 
+// Facturas lista solo las fiscales: el origen es de la app o de KeyFacil, con los nombres de la leyenda.
+export const FILTRO_DE_ORIGEN = [{ title: TIPOS.emitida.texto, value: ORIGEN.APP },
+                                 { title: TIPOS.keyfacil.texto, value: ORIGEN.KEYFACIL }]
+// Por sus ordenes vinculadas; cada factura cae en una sola (`orden` del back).
+export const FILTRO_DE_ORDEN = [{ title: 'Servicio', value: SERVICIO }, { title: 'Alquiler', value: ALQUILER },
+                                { title: 'Sin orden', value: 'sin_orden' }]
 export const FILTRO_DE_ESTADO = [DEUDA, CREDITO, ABONADO, PAGADO, EXCEDIDO, ANULADA]
   .map(id => ({ id, name: ESTADOS[id].texto }))
 export const TONOS_DE_FACTURA = Object.fromEntries([DEUDA, CREDITO, PAGADO, ANULADA].map(tonoDe).map(tono => [tono.texto, tono]))
@@ -65,25 +82,25 @@ export const nombreDe = (factura) =>
 
 export const anulada = (factura) => factura.estado === ANULADA
 
-// La columna Cobro: cuanto falta, lo abonado de lo que el cliente paga y la barra.
+// La columna Cobro: cuanto falta y la barra. Debajo, solo lo que se aparta de lo normal.
 export function cobroDe (factura) {
   const { a_recibir: neto, total_pagado: pagado, saldo_pendiente: saldo, currency } = factura
   const abonos = `${factura.cantidad_de_abonos} ${factura.cantidad_de_abonos === 1 ? 'abono' : 'abonos'}`
   if (anulada(factura)) return { texto: 'Anulada', detalle: pagado > 0 ? abonos : '', porcentaje: null }
   const porcentaje = neto > 0 ? Math.min(100, Math.round((pagado / neto) * 100)) : 0
-  if (saldo < 0) return { texto: `Excedido ${monto(-saldo, currency)}`, detalle: abonos, porcentaje, tono: 'warning' }
-  if (saldo === 0 && pagado > 0) return { texto: 'Pagada', detalle: abonos, porcentaje, tono: 'success' }
+  if (saldo < 0) return { texto: `Excedido ${monto(-saldo, currency)}`, porcentaje, tono: 'warning' }
+  if (saldo === 0 && pagado > 0) return { texto: 'Pagada', porcentaje, tono: 'success' }
   return { texto: `Falta ${monto(saldo, currency)}`, porcentaje,
-           detalle: pagado > 0 ? `Abonado ${importe(pagado)} de ${importe(neto)}` : 'Sin abonos' }
+           detalle: pagado > 0 ? `Abonado ${importe(pagado)} de ${importe(neto)}` : '' }
 }
 
-// Debajo de la fecha: contado, cuando vence o cuantos dias lleva vencida.
+// Debajo de la fecha, solo a credito: cuando vence o cuantos dias lleva vencida.
 export function condicionDe (factura) {
   if (factura.dias_de_atraso) {
     const dias = factura.dias_de_atraso
     return { texto: `${vencimiento(factura)} · ${dias} ${dias === 1 ? 'día' : 'días'}`, vencida: true }
   }
-  return { texto: factura.es_credito ? vencimiento(factura) : 'Contado' }
+  return { texto: factura.es_credito ? vencimiento(factura) : '' }
 }
 
 // Las pildoras de la tabla; se prende una a la vez.

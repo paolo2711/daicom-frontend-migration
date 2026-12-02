@@ -1,5 +1,5 @@
 <template>
-  <pdf-drop-zone label="Suelta el PDF para subir la factura" @file="subir" @invalid="avisarSoloPdf">
+  <pdf-drop-zone label="Suelta los PDF para subirlos" multiple @files="subir" @invalid="avisarSoloPdf">
     <filter-bar>
       <v-text-field v-model="filtros.q" hide-details density="compact" prepend-inner-icon="mdi-magnify"
                     variant="outlined" label="Buscar N.° de factura" clearable />
@@ -8,6 +8,12 @@
                      :color="p.color" :icon="p.icono" :tooltip="p.detalle" @click="alternarPildora(p.valor)">
           {{ p.texto }}
         </filter-pill>
+      </template>
+      <template #acciones>
+        <v-btn variant="tonal" class="font-weight-bold" prepend-icon="mdi-file-download-outline"
+               @click="exportando = true">
+          Exportar a Excel
+        </v-btn>
       </template>
       <template #avanzados>
         <v-col cols="12" sm="6" md="3">
@@ -31,8 +37,12 @@
                     label="Detracción" clearable density="compact" variant="outlined" hide-details />
         </v-col>
         <v-col cols="12" sm="6" md="3">
-          <v-select v-model="filtros.order_type" :items="TIPO_DE_ORDEN" prepend-inner-icon="mdi-briefcase-outline"
+          <v-select v-model="filtros.orden" :items="FILTRO_DE_ORDEN" prepend-inner-icon="mdi-briefcase-outline"
                     label="Órdenes de" clearable density="compact" variant="outlined" hide-details />
+        </v-col>
+        <v-col cols="12" sm="6" md="3">
+          <v-select v-model="filtros.origen" :items="FILTRO_DE_ORIGEN" prepend-inner-icon="mdi-import"
+                    label="Origen" clearable density="compact" variant="outlined" hide-details />
         </v-col>
       </template>
     </filter-bar>
@@ -71,15 +81,15 @@
           </template>
           <template #item.fecha="{ item }">
             <div class="text-no-wrap">{{ fechaCorta(item.invoice_date) || '—' }}</div>
-            <div class="text-caption text-no-wrap"
+            <div v-if="condicionDe(item).texto" class="text-caption text-no-wrap"
                  :class="condicionDe(item).vencida ? 'text-error' : 'text-medium-emphasis'">
               {{ condicionDe(item).texto }}
             </div>
           </template>
           <template #item.total="{ item }">
             <div class="font-weight-medium text-no-wrap">{{ montoDe(item) ? monto(item.amount, item.currency) : '—' }}</div>
-            <div class="text-caption text-no-wrap text-medium-emphasis">
-              {{ item.detraccion_applies ? `Detracción ${importe(item.detraccion_amount)}` : 'Sin detracción' }}
+            <div v-if="item.detraccion_applies" class="text-caption text-no-wrap text-medium-emphasis">
+              Detracción {{ importe(item.detraccion_amount) }}
             </div>
             <div v-for="nota in item.notas" :key="nota.id" class="text-caption text-no-wrap"
                  :class="nota.estado === ACEPTADA ? 'text-medium-emphasis' : `text-${ESTADOS_SUNAT[nota.estado].color}`">
@@ -111,8 +121,8 @@
 
     <action-menu v-model:menu="menu" :acciones="accionesDe(menu.filas)"
                  @accion="clave => ejecutarAccion(clave, menu.filas)" />
-    <dialog-invoice v-model="creando" :pdf="pdfSoltado" @close="pdfSoltado = null" />
-    <dialog-invoice v-model="editando" :invoice-to-edit="enEdicion" @close="enEdicion = null" />
+    <dialog-upload-invoices v-model="creando" :pdfs="pdfsSoltados" @guardadas="recargar" />
+    <dialog-upload-invoices v-model="editando" :invoice-to-edit="enEdicion" @guardadas="recargar" />
     <dialog-invoice-payments v-model="enAbonos" :invoice="conAbonos" @close="enAbonos = false" />
     <dialog-emit-invoice ref="emision" @emitida="alEmitir" />
     <dialog-credit-note ref="nota" @emitida="alEmitirNota" />
@@ -123,6 +133,7 @@
     <panel-info-invoice v-model="abierta" :corregible="corregible" :acciones="abierta ? accionesDe([abierta]) : []"
                         @corregir="corregir" @accion="clave => ejecutarAccion(clave, [abierta])"
                         @cambiada="reemplazar" />
+    <dialog-export-invoices v-model="exportando" />
     <dialog-cancel-invoice v-model="enBaja" @enviada="f => { abierta = reemplazar(f) }" />
   </pdf-drop-zone>
 </template>
@@ -143,7 +154,7 @@ import StateLegend from '@/components/shared/StateLegend.vue'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useOpenRow } from '@/composables/useCurrentRows'
 import { useDateRangeFilter } from '@/composables/useDateRangeFilter'
-import { useDownload } from '@/composables/useDownload'
+import { CLAVES_DEL_PDF, usePdfActions } from '@/composables/usePdfActions'
 import { useEmissionPanel } from '@/composables/useEmissionPanel'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePage } from '@/composables/usePage'
@@ -154,7 +165,7 @@ import BillingDataService from '@/services/billing/billingDataService'
 import { accionesPara } from '@/utils/actions'
 import { ACCIONES_FACTURA } from '@/utils/billing/acciones'
 import {
-  EMITIR, FILTRO_DE_ESTADO, PILDORAS_DE_FACTURAS, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, desvincular, eliminar, estadoDe, montoDe, tipoDe,
+  EMITIR, FILTRO_DE_ESTADO, FILTRO_DE_ORDEN, FILTRO_DE_ORIGEN, PILDORAS_DE_FACTURAS, POR_DEPOSITAR, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, desvincular, eliminar, estadoDe, montoDe, tipoDe,
 } from '@/utils/billing/facturas'
 import { preguntarFactura, reintentarFactura } from '@/utils/billing/pendientes'
 import { ACEPTADA, ESTADOS as ESTADOS_SUNAT } from '@/utils/billing/sunat'
@@ -162,15 +173,15 @@ import { fechaCorta } from '@/utils/dates'
 import { debounce } from '@/utils/debounce'
 import { mensajeDeError } from '@/utils/errors'
 import { MONEDAS, importe, monto } from '@/utils/money'
-import { ALQUILER, SERVICIO } from '@/utils/orders/estado'
 import { leerPagina, porPagina } from '@/utils/pagination'
 import { OTRA_PESTANA, abrirEnOtraPestana, avisarSoloPdf } from '@/utils/pdf'
 import { claveDeColumnas } from '@/utils/tables'
 import DialogCancelInvoice from './DialogCancelInvoice.vue'
 import DialogCreditNote from './DialogCreditNote.vue'
 import DialogEmitInvoice from './DialogEmitInvoice.vue'
-import DialogInvoice from './DialogInvoice.vue'
+import DialogExportInvoices from './DialogExportInvoices.vue'
 import DialogInvoicePayments from './DialogInvoicePayments.vue'
+import DialogUploadInvoices from './DialogUploadInvoices.vue'
 import PanelInfoInvoice from './PanelInfoInvoice.vue'
 import PanelSunat from './PanelSunat.vue'
 
@@ -178,8 +189,8 @@ const swal = useSwal()
 const route = useRoute()
 const router = useRouter()
 
-const DETRACCION = [{ title: 'Con detracción', value: 'si' }, { title: 'Sin detracción', value: 'no' }]
-const TIPO_DE_ORDEN = [{ title: 'Servicio', value: SERVICIO }, { title: 'Alquiler', value: ALQUILER }]
+const DETRACCION = [{ title: 'Con detracción', value: 'si' }, { title: 'Sin detracción', value: 'no' },
+                    { title: 'Autodetracción por depositar', value: POR_DEPOSITAR }]
 
 const EN_LA_LISTA_ANGOSTA = ['numero', 'cliente', 'cobro']
 const columnas = computed(() => [
@@ -196,7 +207,7 @@ const total = ref(0)
 const cargando = ref(false)
 const { opciones, alInicio } = usePage(() => recargar())
 const filtros = ref({ q: '', pildora: null, cliente: null, desde: '', hasta: '', estado: null, currency: null,
-                      detraccion: null, order_type: null })
+                      detraccion: null, orden: null, origen: null })
 useRouteFilters(({ q, pildora }) => {
   filtros.value.q = q || ''
   filtros.value.pildora = pildora || null
@@ -243,6 +254,7 @@ async function refrescarFila (event) {
 
 // La que se anula. Lo que vuelve reemplaza su fila y la del panel, que puede no estar en la pagina.
 const enBaja = ref(null)
+const exportando = ref(false)
 function reemplazar (fresca) {
   const fila = InvoiceMappers.getMap(fresca)
   const posicion = facturas.value.findIndex(f => f.id === fila.id)
@@ -252,14 +264,14 @@ function reemplazar (fresca) {
 }
 
 const creando = ref(false)
-const pdfSoltado = ref(null)
+const pdfsSoltados = ref([])
 const editando = ref(false)
 const enEdicion = ref(null)
 const enAbonos = ref(false)
 const conAbonos = useOpenRow(facturas)
 
-function subir (pdf = null) {
-  pdfSoltado.value = pdf
+function subir (pdfs = []) {
+  pdfsSoltados.value = pdfs
   creando.value = true
 }
 
@@ -327,12 +339,11 @@ async function eliminarUna (factura) {
 }
 
 const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(facturas)
-const { descargar } = useDownload()
+const delPdf = usePdfActions()
 const accionesDe = (filas) => accionesPara(ACCIONES_FACTURA, filas, () => true)
 function ejecutarAccion (clave, [factura]) {
+  if (CLAVES_DEL_PDF.includes(clave)) return delPdf(clave, factura.pdf_url, factura.nombre_pdf)
   switch (clave) {
-    case 'pdf': return abrirEnOtraPestana(factura.pdf_url)
-    case 'descargar': return descargar(factura.pdf_url, factura.nombre_pdf, 'el PDF')
     case 'xml': return abrirEnOtraPestana(factura.xml)
     case 'cdr': return abrirEnOtraPestana(factura.cdr)
     case 'info':

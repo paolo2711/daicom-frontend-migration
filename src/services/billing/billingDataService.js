@@ -39,7 +39,7 @@ class BillingDataService {
     return axios.get("billing/ubigeos/", { params: { q }, headers: authHeader() });
   }
 
-  // Facturas subidas y sus abonos. `filtros`: order_type, currency, estado, detraccion, tipo, q, page.
+  // Facturas subidas y sus abonos. `filtros`: orden, currency, estado, detraccion, tipo, q, page.
   // El formulario de emision lleno desde las ordenes, y su cuenta.
   newInvoice(ordenIds = []) {
     return axios.get("billing/invoices/nueva/", {
@@ -83,11 +83,20 @@ class BillingDataService {
   consultInvoice(id) {
     return axios.post(`billing/invoices/${id}/consultar/`, {}, { headers: authHeader() });
   }
+  // La subida de KeyFacil en la consulta de validez de SUNAT.
+  validateUploadedInvoice(id) {
+    return axios.post(`billing/invoices/${id}/validar/`, {}, { headers: authHeader() });
+  }
   retryCreditNote(id) {
     return axios.post(`billing/notas/${id}/reintentar/`, {}, { headers: authHeader() });
   }
   emitInvoice(datos) {
     return axios.post("billing/invoices/emitir/", datos, { headers: authHeader() });
+  }
+  // `mes` en AAAA-MM: el Excel de cobranza de las facturas de ese mes.
+  exportInvoices(mes) {
+    const opciones = { params: { mes }, headers: authHeader(), responseType: "blob" };
+    return archivoDe(axios.get("billing/invoices/excel/", opciones));
   }
   listInvoices(filtros = {}) {
     return axios.get("billing/invoices/", { params: filtros, headers: authHeader() });
@@ -107,6 +116,10 @@ class BillingDataService {
   linkInvoice(invoiceId, ordenes) {
     return axios.post(`billing/invoices/${invoiceId}/link/`, { ordenes }, { headers: authHeader() });
   }
+  // Lo que la pantalla Subir de KeyFacil necesita para abrir: los codigos de detraccion.
+  newUpload() {
+    return axios.get("billing/invoices/subir/nueva/", { headers: authHeader() });
+  }
   extractInvoiceData(data) {
     return axios.post("billing/invoices/extract/", data, { headers: authHeader() });
   }
@@ -121,6 +134,13 @@ class BillingDataService {
   }
   deletePayment(id) {
     return axios.delete(`billing/payments/${id}/`, { headers: authHeader() });
+  }
+  // Registra o corrige la autodetraccion; responde la fila de la factura.
+  saveAutodetraccion(invoiceId, data) {
+    return axios.put(`billing/invoices/${invoiceId}/autodetraccion/`, data, { headers: authHeader() });
+  }
+  deleteAutodetraccion(invoiceId) {
+    return axios.delete(`billing/invoices/${invoiceId}/autodetraccion/`, { headers: authHeader() });
   }
 }
 

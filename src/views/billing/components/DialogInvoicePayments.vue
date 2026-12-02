@@ -1,206 +1,88 @@
 <template>
-  <v-dialog v-model="dialogModel" class="dialog-premium" width="600" persistent>
-    <v-card>
-      <base-modal-header
-        title="Liquidación y Abonos"
-        icon="mdi-cash-register"
-        @close="closeDialog"
-      >
-        <span v-if="invoice">
-          <span class="font-weight-bold">{{ nombreDe(invoice) }}</span>
-        </span>
+  <v-dialog v-model="dialogModel" class="dialog-premium" width="60rem" height="35rem" persistent>
+    <v-card class="abonos d-flex flex-column">
+      <base-modal-header title="Abonos" icon="mdi-cash-register" @close="closeDialog">
+        <span v-if="invoice" class="text-truncate">{{ subtitulo }}</span>
       </base-modal-header>
 
-      <v-card-text class="pa-0">
-        <div v-if="desglose" class="pa-4">
-          <amount-breakdown v-bind="desglose" />
-        </div>
-        <div
-          class="pa-4"
-          :class="theme.global.current.value.dark ? 'bg-grey-darken-4' : 'bg-grey-lighten-4'"
-        >
-          <div class="text-subtitle-2 font-weight-bold mb-2">Historial de Pagos:</div>
-
-          <v-alert
-            v-if="historial.length === 0"
-            type="info"
-            variant="text"
-            density="compact"
-            class="mb-0"
-          >
-            No hay pagos registrados todavía.
-          </v-alert>
-
-          <v-list
-            v-else
-            density="compact"
-            class="rounded-lg border"
-            lines="two"
-          >
-            <v-list-item
-              v-for="fila in historial"
-              :key="fila.clave"
-              class="border-bottom"
-            >
-              <template #prepend>
-                <v-avatar variant="tonal" size="40">
-                  <v-icon>{{ fila.icono }}</v-icon>
-                </v-avatar>
-              </template>
-
-              <v-list-item-title class="font-weight-bold">
-                {{ monto(fila.monto, fila.moneda) }}
-              </v-list-item-title>
-              <v-list-item-subtitle>{{ fila.texto }}</v-list-item-subtitle>
-              <v-list-item-subtitle v-if="fila.notas" class="font-italic text-caption">
-                "{{ fila.notas }}"
-              </v-list-item-subtitle>
-
-              <template #append>
-                <div class="d-flex flex-row align-center">
-                  <v-tooltip location="bottom" v-if="fila.comprobante">
-                    <template v-slot:activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        icon
-                        size="small"
-                        color="primary"
-                        variant="text"
-                        density="comfortable"
-                        :href="fila.comprobante"
-                        target="_blank"
-                      >
-                        <v-icon size="small">mdi-file-eye</v-icon>
-                      </v-btn>
-                    </template>
-                    <span>{{ fila.esAutodetraccion ? 'Ver constancia' : 'Ver Comprobante' }}</span>
-                  </v-tooltip>
-                  <v-tooltip location="bottom">
-                    <template v-slot:activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        icon
-                        size="small"
-                        color="primary"
-                        variant="text"
-                        density="comfortable"
-                        class="mr-1"
-                        @click="fila.editar"
-                      >
-                        <v-icon size="small">mdi-pencil</v-icon>
-                      </v-btn>
-                    </template>
-                    <span>{{ fila.esAutodetraccion ? 'Editar autodetracción' : 'Editar Abono' }}</span>
-                  </v-tooltip>
-                  <v-tooltip location="bottom">
-                    <template v-slot:activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        icon
-                        size="small"
-                        color="error"
-                        variant="text"
-                        density="comfortable"
-                        @click="fila.eliminar"
-                      >
-                        <v-icon size="small">mdi-delete</v-icon>
-                      </v-btn>
-                    </template>
-                    <span>{{ fila.esAutodetraccion ? 'Eliminar autodetracción' : 'Eliminar Abono' }}</span>
-                  </v-tooltip>
-                </div>
-              </template>
-            </v-list-item>
-          </v-list>
-        </div>
-
-        <v-divider class="mx-6 mb-0" />
-
-        <v-alert v-if="anulada(invoice || {})" type="info" variant="tonal" density="compact" class="ma-4">
-          Esta factura está anulada: no recibe abonos.
-        </v-alert>
-        <v-form v-else ref="liquidarFormRef" @submit.prevent class="pa-4">
-          <div class="d-flex align-center justify-space-between mb-3">
-            <div class="text-subtitle-2 font-weight-bold">{{ tituloDelFormulario }}</div>
-            <v-tooltip location="top">
-              <template v-slot:activator="{ props: tooltipProps }">
-                <v-chip
-                  v-bind="tooltipProps"
-                  :color="monedaDelFormulario === 'USD' ? 'green-darken-1' : 'blue-darken-1'"
-                  variant="tonal"
-                  size="small"
-                  class="font-weight-bold"
-                >
-                  <v-icon start size="14">mdi-cash-multiple</v-icon>
-                  {{ monedaDelFormulario }}
-                </v-chip>
-              </template>
-              <span>Se liquida en {{ nombreDeMoneda(monedaDelFormulario) }}</span>
-            </v-tooltip>
+      <div class="cuerpo">
+        <section class="hoja hoja-de-apoyo zona">
+          <div class="titulo-de-hoja">Cuenta</div>
+          <div class="d-flex flex-column ga-3 px-4 pb-4">
+            <amount-breakdown v-if="desglose" v-bind="desglose" />
+            <div class="subtitulo">Historial</div>
+            <div v-if="!historial.length" class="text-body-2 text-medium-emphasis">Todavía no hay abonos.</div>
+            <div v-for="fila in historial" :key="fila.clave" class="fila-que-abre abono"
+                 :class="{ abierta: fila.clave === claveEnEdicion }">
+              <div class="flex-grow-1" style="min-width: 0;">
+                <div class="font-weight-bold">{{ monto(fila.monto, fila.moneda) }}</div>
+                <div class="text-caption text-medium-emphasis">{{ fila.texto }}</div>
+                <div v-if="fila.notas" class="text-caption text-medium-emphasis font-italic">"{{ fila.notas }}"</div>
+              </div>
+              <v-btn v-if="fila.comprobante" v-bind="BOTON" color="primary" :href="fila.comprobante"
+                     target="_blank" :aria-label="fila.verArchivo">
+                <v-icon>mdi-file-eye</v-icon><v-tooltip activator="parent" location="bottom">{{ fila.verArchivo }}</v-tooltip>
+              </v-btn>
+              <v-btn v-if="!esAnulada" v-bind="BOTON" color="primary" aria-label="Editar" @click="fila.editar">
+                <v-icon>mdi-pencil</v-icon><v-tooltip activator="parent" location="bottom">Editar</v-tooltip>
+              </v-btn>
+              <v-btn v-bind="BOTON" color="error" aria-label="Eliminar" @click="fila.eliminar">
+                <v-icon>mdi-delete</v-icon><v-tooltip activator="parent" location="bottom">Eliminar</v-tooltip>
+              </v-btn>
+            </div>
           </div>
-          <segmented-field v-model="payment_data.payment_method" :opciones="formas" />
-          <button type="button" class="sugerido con-marca my-3" :disabled="!seSugiere"
-                  @click="payment_data.amount = sugerido.valor">
-            <span>{{ sugerido.texto }}</span>
-            <strong>{{ monto(sugerido.valor, monedaDelFormulario) }}</strong>
-            <span class="usar"><v-icon size="16" start>mdi-arrow-down-bold-circle-outline</v-icon>Usar este monto</span>
-          </button>
-          <v-row density="compact">
-            <v-col cols="12" md="6">
-              <v-text-field
-                v-model="payment_data.amount"
-                :label="`${esAutodetraccion ? 'Monto depositado' : 'Monto Pagado'} (${simboloDe(monedaDelFormulario)})`"
-                variant="outlined"
-                density="compact"
-                type="number"
-                step="0.01"
-                clearable
-                prepend-inner-icon="mdi-currency-usd"
-                :rules="[v => !!v || 'Monto requerido']"
-              />
-            </v-col>
-            <v-col cols="12" md="6">
-              <date-picker
-                :label="esAutodetraccion ? 'Fecha del depósito' : 'Fecha de Pago'"
-                :date="payment_data.payment_date"
-                @setPickedDate="(value) => (payment_data.payment_date = value)"
-              />
-            </v-col>
-            <v-col cols="12">
-              <v-textarea
-                v-model="payment_data.notes"
-                label="Comentarios u Observaciones"
-                variant="outlined"
-                density="compact"
-                rows="2"
-                clearable
-                placeholder="Ej: Pago adelantado, cancelado por transferencia..."
-              />
-            </v-col>
-            <v-col cols="12">
-              <v-file-input
-                v-model="file"
-                :label="nombreDelArchivo"
-                prepend-inner-icon="mdi-camera"
-                variant="outlined"
-                density="compact"
-                show-size
-                clearable
-                accept="image/*,application/pdf"
-              />
-            </v-col>
-          </v-row>
-        </v-form>
-      </v-card-text>
+        </section>
 
-      <v-card-actions class="px-6 pb-4 pt-2">
+        <pdf-drop-zone class="hoja con-zona" :accept="ARCHIVOS" label="Suelta el PDF o la imagen aquí"
+                       :disabled="esAnulada" @file="(soltado) => (file = soltado)" @invalid="avisarPdfOImagen">
+          <div class="zona">
+            <div class="titulo-de-hoja">
+              {{ tituloDelFormulario }}
+              <v-btn v-if="claveEnEdicion" variant="text" size="small" prepend-icon="mdi-close" class="ms-auto"
+                     @click="resetLocalForm">
+                Cancelar
+              </v-btn>
+            </div>
+            <v-form ref="liquidarFormRef" class="d-flex flex-column ga-3 px-4 pb-4" @submit.prevent>
+              <v-select v-model="payment_data.payment_method" label="Forma de pago" :items="formas"
+                        :item-props="propsDeForma" v-bind="CAMPO" :disabled="esAnulada" />
+              <button type="button" class="sugerido con-marca" :disabled="!seSugiere"
+                      @click="payment_data.amount = sugerido.valor">
+                <span class="que">
+                  <span class="text-caption text-medium-emphasis">{{ sugerido.texto }}</span>
+                  <strong>
+                    {{ sugerido.monto }}
+                    <span v-if="sugerido.cambio" class="cambio text-caption text-medium-emphasis">{{ sugerido.cambio }}</span>
+                  </strong>
+                </span>
+                <span v-if="seSugiere" class="usar">
+                  <v-icon size="16" start>mdi-arrow-down-bold-circle-outline</v-icon>Usar este monto
+                </span>
+              </button>
+              <div class="dos-campos">
+                <v-text-field v-model="payment_data.amount" :label="esAutodetraccion ? 'Monto depositado' : 'Monto pagado'"
+                              :prefix="simboloDe(monedaDelFormulario)" type="number" step="0.01" v-bind="CAMPO"
+                              :disabled="esAnulada" :rules="[v => !!v || 'Falta el monto.']" :hide-details="false" />
+                <date-picker :label="esAutodetraccion ? 'Fecha del depósito' : 'Fecha de pago'"
+                             :date="payment_data.payment_date" :campo="{ disabled: esAnulada }"
+                             @setPickedDate="(value) => (payment_data.payment_date = value)" />
+              </div>
+              <v-file-input v-model="file" :label="nombreDelArchivo" prepend-icon="" prepend-inner-icon="mdi-paperclip"
+                            show-size :accept="ARCHIVOS" v-bind="CAMPO" :disabled="esAnulada" />
+              <v-textarea v-model="payment_data.notes" label="Comentario" placeholder="Opcional" rows="2" auto-grow
+                          v-bind="CAMPO" :disabled="esAnulada" />
+            </v-form>
+          </div>
+        </pdf-drop-zone>
+      </div>
+
+      <v-card-actions class="pie">
+        <span v-if="esAnulada" class="text-body-2 text-medium-emphasis">Anulada: solo se puede ver</span>
         <v-spacer />
-        <v-btn variant="flat" class="font-weight-bold rounded-lg mr-3 px-6" @click="closeDialog">Cerrar</v-btn>
-                <v-btn v-if="!anulada(invoice || {})" color="primary" variant="flat" elevation="2"
-          class="text-white font-weight-bold rounded-lg px-6"
-          :loading="is_on_sending_process" :disabled="!payment_data.payment_method || !payment_data.amount" @click="save">
-          {{ editando || editandoAutodetraccion ? 'Guardar Cambios'
-            : esAutodetraccion ? 'Registrar autodetracción' : 'Registrar Abono' }}
+        <v-btn variant="tonal" class="font-weight-bold px-5" @click="closeDialog">Cerrar</v-btn>
+        <v-btn v-if="!esAnulada" color="primary" variant="flat" class="font-weight-bold px-5"
+               :loading="is_on_sending_process" @click="save">
+          {{ textoDelBoton }}
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -211,17 +93,17 @@
 import AmountBreakdown from '@/components/shared/AmountBreakdown.vue'
 import { desgloseDeFactura } from '@/utils/billing/desglose'
 import { Toast } from '@/plugins/alerts'
-import { ref, reactive, watch, computed } from 'vue'
-import { useTheme } from 'vuetify'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import Swal from 'sweetalert2'
 import BillingDataService from '@/services/billing/billingDataService'
 import DatePicker from '@/components/commonComponents/DatePicker.vue'
 import BaseModalHeader from '@/components/commonComponents/BaseModalHeader.vue'
 import { fechaCorta, hoyISO } from '@/utils/dates'
-import SegmentedField from '@/components/shared/SegmentedField.vue'
 import { AUTODETRACCION, DETRACCION, FORMAS_DE_PAGO, anulada, formaDePago, nombreDe } from '@/utils/billing/facturas'
-import { monto, nombreDe as nombreDeMoneda, simboloDe } from '@/utils/money'
+import { monedaYCambio, monto, simboloDe } from '@/utils/money'
 import { avisarHecho } from '@/utils/documents/avisos'
+import PdfDropZone from '@/components/commonComponents/PdfDropZone.vue'
+import { avisarPdfOImagen } from '@/utils/pdf'
 import { mensajeDeError } from '@/utils/errors'
 
 const props = defineProps({
@@ -231,7 +113,9 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'close'])
 
-const theme = useTheme()
+const BOTON = { icon: true, size: 'small', variant: 'text', density: 'comfortable' }
+const CAMPO = { variant: 'outlined', density: 'compact', hideDetails: 'auto' }
+const ARCHIVOS = 'image/*,application/pdf'
 
 const dialogModel = computed({
   get: () => props.modelValue,
@@ -239,41 +123,51 @@ const dialogModel = computed({
 })
 
 const monedaActual = computed(() => props.invoice?.currency || 'PEN')
-// Los de la factura se piden al abrir: la fila de la tabla solo trae cuantos son.
+const esAnulada = computed(() => anulada(props.invoice || {}))
+const subtitulo = computed(() => {
+  const f = props.invoice
+  return [nombreDe(f), f.cliente, monedaYCambio(f.currency, f.exchange_rate?.toFixed(3))].filter(Boolean).join(' · ')
+})
+
+// Se piden al abrir, con por que no va cada detraccion: la fila de la tabla solo trae cuantos abonos son.
+const sinLeer = (texto) => ({ por_que_sin_detraccion: texto, por_que_sin_autodetraccion: texto })
 const abonosDeLaFactura = ref([])
+const motivos = ref(sinLeer('Cargando…'))
 async function cargarAbonos () {
   if (!props.invoice) return
+  motivos.value = sinLeer('Cargando…')
   try {
-    abonosDeLaFactura.value = (await BillingDataService.listInvoicePayments(props.invoice.id)).data
+    const { abonos, ...porQue } = (await BillingDataService.listInvoicePayments(props.invoice.id)).data
+    abonosDeLaFactura.value = abonos
+    motivos.value = porQue
   } catch (error) {
+    motivos.value = sinLeer('No se pudo leer: vuelva a abrir Abonos.')
     Swal.fire('No se cargaron los abonos', mensajeDeError(error, 'No se pudieron leer los abonos.'), 'error')
   }
 }
 
-// Lo que el cliente debe, restado de arriba abajo: el total, sus notas, la detraccion y lo abonado.
 const saldo = computed(() => Math.max(Number(props.invoice?.saldo_pendiente) || 0, 0))
 const desglose = computed(() => (props.invoice ? desgloseDeFactura(props.invoice) : null))
 
 const is_on_sending_process = ref(false)
 const file = ref(null)
-const editando = ref(false)
-const pago_id_editar = ref(null)
-const editandoAutodetraccion = ref(false)
 const liquidarFormRef = ref(null)
+// La fila del historial que se edita: el id del abono o AUTODETRACCION.
+const claveEnEdicion = ref(null)
 
 // La que deposito DAICOM: va en el historial, pero no es un abono ni suma a lo abonado. Siempre en soles.
 const autodetraccion = computed(() => props.invoice?.autodetraccion || null)
 const historial = computed(() => [
   ...abonosDeLaFactura.value.map(pago => ({
-    clave: pago.id, monto: pago.amount, moneda: monedaActual.value, icono: formaDePago(pago).icono, notas: pago.notes,
+    clave: pago.id, monto: pago.amount, moneda: monedaActual.value, notas: pago.notes,
     texto: `${formaDePago(pago).texto} · ${fechaCorta(pago.payment_date)}`, comprobante: pago.payment_proof,
-    editar: () => prepararEdicion(pago), eliminar: () => eliminarPago(pago.id),
+    verArchivo: 'Ver comprobante', editar: () => prepararEdicion(pago), eliminar: () => eliminarPago(pago.id),
   })),
   ...(autodetraccion.value ? [{
-    clave: AUTODETRACCION, monto: autodetraccion.value.amount, moneda: 'PEN', icono: 'mdi-bank-outline',
-    esAutodetraccion: true, notas: autodetraccion.value.notes,
+    clave: AUTODETRACCION, monto: autodetraccion.value.amount, moneda: 'PEN', notas: autodetraccion.value.notes,
     texto: `Autodetracción · la depositó DAICOM · ${fechaCorta(autodetraccion.value.payment_date)}`,
-    comprobante: autodetraccion.value.payment_proof, editar: prepararAutodetraccion, eliminar: eliminarAutodetraccion,
+    comprobante: autodetraccion.value.payment_proof, verArchivo: 'Ver constancia',
+    editar: prepararEdicionDeAutodetraccion, eliminar: eliminarAutodetraccion,
   }] : []),
 ])
 
@@ -284,32 +178,55 @@ const payment_data = reactive({
   payment_date: hoyISO()
 })
 
-const formas = computed(() => [
-  ...Object.entries(FORMAS_DE_PAGO).map(([valor, { texto }]) => ({ valor, texto })),
-  { valor: AUTODETRACCION, texto: 'Autodetracción' },
-].map(forma => ({ ...forma, desactivada: [DETRACCION, AUTODETRACCION].includes(forma.valor) && !props.invoice?.es_fiscal })))
 const esAutodetraccion = computed(() => payment_data.payment_method === AUTODETRACCION)
+// Lo que la factura no admite lo dice el back; aca va lo que depende de la fila que se edita.
+const porQueNoAutodetraccion = computed(() => {
+  if (claveEnEdicion.value === AUTODETRACCION) return ''
+  if (claveEnEdicion.value) return 'Un abono no se pasa a autodetracción.'
+  if (autodetraccion.value) return 'Ya está registrada: se corrige con el lápiz de su fila.'
+  return motivos.value.por_que_sin_autodetraccion
+})
+const porQueNoAbono = (forma) => {
+  if (claveEnEdicion.value === AUTODETRACCION) return 'La autodetracción no se pasa a abono.'
+  return forma === DETRACCION ? motivos.value.por_que_sin_detraccion : ''
+}
+const formas = computed(() => [
+  ...Object.entries(FORMAS_DE_PAGO).map(([value, { texto }]) => ({
+    value, title: texto, porQueNo: porQueNoAbono(value),
+    explica: value === DETRACCION ? 'La depositó el cliente en el Banco de la Nación. Suma a lo abonado.' : '',
+  })),
+  { value: AUTODETRACCION, title: 'Autodetracción', porQueNo: porQueNoAutodetraccion.value,
+    explica: 'La depositó DAICOM porque el cliente pagó el total. Va en soles y no suma a lo abonado.' },
+])
+const propsDeForma = (forma) => ({ disabled: !!forma.porQueNo, subtitle: forma.porQueNo || forma.explica })
 const monedaDelFormulario = computed(() => (esAutodetraccion.value ? 'PEN' : monedaActual.value))
 const tituloDelFormulario = computed(() => {
-  if (editandoAutodetraccion.value) return 'Editar autodetracción:'
-  if (editando.value) return 'Editar Abono:'
-  return esAutodetraccion.value ? 'Registrar autodetracción:' : 'Registrar Nuevo Abono:'
+  if (esAutodetraccion.value) return claveEnEdicion.value ? 'Editar autodetracción' : 'Registrar autodetracción'
+  return claveEnEdicion.value ? 'Editar abono' : 'Nuevo abono'
+})
+const textoDelBoton = computed(() => {
+  if (claveEnEdicion.value) return 'Guardar cambios'
+  return esAutodetraccion.value ? 'Registrar autodetracción' : 'Registrar abono'
 })
 const nombreDelArchivo = computed(() => {
-  if (editandoAutodetraccion.value) return 'Otra constancia de autodetracción (opcional)'
-  if (esAutodetraccion.value) return 'Constancia de autodetracción'
+  if (esAutodetraccion.value) {
+    return claveEnEdicion.value ? 'Otra constancia de la autodetracción (opcional)' : 'Constancia de la autodetracción'
+  }
   return payment_data.payment_method === DETRACCION ? 'Constancia de detracción (opcional)' : 'Boleta o voucher (opcional)'
 })
+// La detraccion de una factura en dolares tambien en soles (la del back): su constancia viene en soles.
 const sugerido = computed(() => {
-  if (esAutodetraccion.value) return { texto: 'Detracción de la factura', valor: props.invoice?.detraccion_en_soles || 0 }
-  if (payment_data.payment_method === DETRACCION) {
-    return { texto: 'Detracción de la factura', valor: props.invoice?.detraccion_sin_constancia || 0 }
-  }
-  return { texto: 'Falta cobrar', valor: saldo.value }
+  const f = props.invoice
+  if (claveEnEdicion.value) return { texto: 'Editando', monto: 'El monto se corrige a mano.', valor: 0 }
+  const conMonto = (texto, valor, cambio = '') => ({ texto, valor, cambio, monto: monto(valor, monedaDelFormulario.value) })
+  if (esAutodetraccion.value) return conMonto('Detracción por depositar', f?.detraccion_en_soles || 0)
+  if (payment_data.payment_method !== DETRACCION) return conMonto('Falta cobrar', saldo.value)
+  const valor = f?.detraccion_sin_constancia || 0
+  const enSoles = f?.currency === 'USD' && Number(valor) && f.detraccion_en_soles
+  return conMonto('Detracción de la factura', valor, enSoles ? `${monto(f.detraccion_en_soles, 'PEN')} en soles` : '')
 })
-// Al editar, lo que falta ya lo descuenta: no es un monto que ponerle.
-const seSugiere = computed(() => !editando.value && !editandoAutodetraccion.value && sugerido.value.valor > 0
-  && Number(payment_data.amount) !== sugerido.value.valor)
+const seSugiere = computed(() => !esAnulada.value && sugerido.value.valor > 0
+  && Number(payment_data.amount) !== Number(sugerido.value.valor))
 
 const resetLocalForm = () => {
   payment_data.amount = ''
@@ -317,10 +234,9 @@ const resetLocalForm = () => {
   payment_data.notes = ''
   payment_data.payment_date = hoyISO()
   file.value = null
-  editando.value = false
-  pago_id_editar.value = null
-  editandoAutodetraccion.value = false
-  if (liquidarFormRef.value) liquidarFormRef.value.resetValidation()
+  claveEnEdicion.value = null
+  // Despues de que los campos validen el vaciado: si no, queda «Falta el monto.» al cancelar.
+  nextTick(() => liquidarFormRef.value?.resetValidation())
 }
 
 watch(() => props.modelValue, (val) => {
@@ -331,27 +247,22 @@ watch(() => props.modelValue, (val) => {
   }
 })
 
-function prepararAutodetraccion () {
+function prepararEdicionDeAutodetraccion () {
   resetLocalForm()
-  editandoAutodetraccion.value = true
-  payment_data.amount = autodetraccion.value.amount
   payment_data.payment_method = AUTODETRACCION
+  claveEnEdicion.value = AUTODETRACCION
+  payment_data.amount = autodetraccion.value.amount
   payment_data.payment_date = autodetraccion.value.payment_date
   payment_data.notes = autodetraccion.value.notes || ''
 }
 
-// Un abono y la autodetraccion se guardan en lugares distintos: uno no se convierte en la otra.
-function porQueNoSeGuarda () {
-  if (editando.value && esAutodetraccion.value) {
-    return 'Un abono no se pasa a autodetracción: elimine el abono y registre la autodetracción con su constancia.'
-  }
-  if (editandoAutodetraccion.value && !esAutodetraccion.value) {
-    return 'La autodetracción no se pasa a abono: elimínela y registre el abono.'
-  }
-  if (!editandoAutodetraccion.value && esAutodetraccion.value && autodetraccion.value) {
-    return 'Esta factura ya tiene autodetracción: corríjala con el lápiz de su fila.'
-  }
-  return ''
+function prepararEdicion (pago) {
+  resetLocalForm()
+  claveEnEdicion.value = pago.id
+  payment_data.amount = pago.amount
+  payment_data.payment_method = pago.payment_method
+  payment_data.notes = pago.notes || ''
+  payment_data.payment_date = pago.payment_date
 }
 
 function guardarAutodetraccion () {
@@ -360,11 +271,45 @@ function guardarAutodetraccion () {
   data.append('payment_date', payment_data.payment_date)
   data.append('notes', payment_data.notes || '')
   if (file.value) data.append('payment_proof', file.value)
-  const hecho = editandoAutodetraccion.value ? 'Autodetracción actualizada' : 'Autodetracción registrada'
+  const hecho = claveEnEdicion.value ? 'Autodetracción actualizada' : 'Autodetracción registrada'
   return BillingDataService.saveAutodetraccion(props.invoice.id, data).then(({ data: fila }) => {
     closeDialog()
     avisarHecho(hecho, fila)
   })
+}
+
+function guardarAbono () {
+  const data = new FormData()
+  data.append('amount', payment_data.amount)
+  data.append('payment_method', payment_data.payment_method)
+  data.append('payment_date', payment_data.payment_date)
+  data.append('notes', payment_data.notes || '')
+  if (file.value) data.append('payment_proof', file.value)
+  const editando = claveEnEdicion.value
+  const peticion = editando
+    ? BillingDataService.updatePayment(editando, data)
+    : BillingDataService.createInvoicePayment(props.invoice.id, data)
+  const hecho = editando ? 'Abono actualizado' : 'Abono registrado'
+  return peticion.then(({ data: guardado }) => {
+    closeDialog()
+    avisarHecho(hecho, guardado)
+  })
+}
+
+async function save () {
+  const { valid } = await liquidarFormRef.value.validate()
+  if (!valid) return
+  is_on_sending_process.value = true
+  const que = esAutodetraccion.value ? 'la autodetracción' : 'el abono'
+  ;(esAutodetraccion.value ? guardarAutodetraccion() : guardarAbono())
+    .catch((err) => Swal.fire('Operación rechazada', mensajeDeError(err, `No se pudo guardar ${que}.`), 'error'))
+    .finally(() => { is_on_sending_process.value = false })
+}
+
+function closeDialog () {
+  resetLocalForm()
+  emit('update:modelValue', false)
+  emit('close')
 }
 
 function eliminarAutodetraccion () {
@@ -386,69 +331,7 @@ function eliminarAutodetraccion () {
   })
 }
 
-const prepararEdicion = (pago) => {
-  editandoAutodetraccion.value = false
-  editando.value = true
-  pago_id_editar.value = pago.id
-  payment_data.amount = pago.amount
-  payment_data.payment_method = pago.payment_method
-  payment_data.notes = pago.notes || ''
-  payment_data.payment_date = pago.payment_date
-  file.value = null
-}
-
-const save = async () => {
-  const motivo = porQueNoSeGuarda()
-  if (motivo) return Swal.fire('No se guardó', motivo, 'info')
-  const { valid } = await liquidarFormRef.value.validate()
-  if (valid && esAutodetraccion.value) {
-    is_on_sending_process.value = true
-    guardarAutodetraccion()
-      .catch((err) => {
-        Swal.fire('Operación rechazada', mensajeDeError(err, 'No se pudo guardar la autodetracción.'), 'error')
-      })
-      .finally(() => {
-        is_on_sending_process.value = false
-      })
-  } else if (valid) {
-    is_on_sending_process.value = true
-
-    const data = new FormData()
-    data.append('amount', payment_data.amount)
-    data.append('payment_method', payment_data.payment_method)
-    data.append('payment_date', payment_data.payment_date)
-    data.append('notes', payment_data.notes || '')
-
-    if (file.value) {
-      data.append('payment_proof', file.value)
-    }
-
-    const peticion = editando.value
-      ? BillingDataService.updatePayment(pago_id_editar.value, data)
-      : BillingDataService.createInvoicePayment(props.invoice.id, data)
-
-    const hecho = editando.value ? 'Abono actualizado' : 'Abono registrado'
-    peticion
-      .then(({ data: guardado }) => {
-        closeDialog()
-        avisarHecho(hecho, guardado)
-      })
-      .catch((err) => {
-        Swal.fire('Operación rechazada', mensajeDeError(err, 'No se pudo guardar el abono.'), 'error')
-      })
-      .finally(() => {
-        is_on_sending_process.value = false
-      })
-  }
-}
-
-const closeDialog = () => {
-  resetLocalForm()
-  emit('update:modelValue', false)
-  emit('close')
-}
-
-const eliminarPago = (id) => {
+function eliminarPago (id) {
   Swal.fire({
     title: '¿Eliminar este abono?',
     text: 'Se borrará el registro financiero y su comprobante asociado.',
@@ -457,40 +340,74 @@ const eliminarPago = (id) => {
     cancelButtonText: 'Cancelar',
     confirmButtonText: 'Sí, eliminar'
   }).then((result) => {
-    if (result.isConfirmed) {
-      BillingDataService.deletePayment(id).then(() => {
-        Toast.fire({ timer: 2200, icon: 'success', title: 'Abono eliminado' })
-        cargarAbonos()
-      }).catch((error) => {
-        Swal.fire('No se eliminó', mensajeDeError(error, 'No se pudo eliminar el abono.'), 'error')
-      })
-    }
+    if (!result.isConfirmed) return
+    BillingDataService.deletePayment(id).then(() => {
+      Toast.fire({ timer: 2200, icon: 'success', title: 'Abono eliminado' })
+      if (claveEnEdicion.value === id) resetLocalForm()
+      cargarAbonos()
+    }).catch((error) => {
+      Swal.fire('No se eliminó', mensajeDeError(error, 'No se pudo eliminar el abono.'), 'error')
+    })
   })
 }
 </script>
 
 <style scoped>
+/* Dos zonas que bajan cada una; si no entran lado a lado, una columna que baja entera. */
+.abonos { container-type: inline-size; }
+.cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+.zona { min-height: 0; overflow-y: auto; }
+/* El marco de soltar va sobre la hoja quieta, no sobre lo que baja. */
+.con-zona { display: flex; flex-direction: column; min-height: 0; }
+.con-zona > .zona { flex: 1; }
+.subtitulo {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+/* Se marca la que esta en el formulario; la fila no se abre con un clic. */
+.abono { gap: 0.25rem; padding-block: 0.5rem; cursor: default; }
+.abono:hover { background: rgba(var(--v-theme-on-surface), 0.05); }
+.abono.abierta:hover { background: rgb(var(--v-theme-panel)); }
+.dos-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 0.75rem; }
+.pie { border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity)); padding: 0.625rem 1.5rem 1rem; }
+/* Alto fijo: cambiar de forma o editar no corre los campos de abajo. */
 .sugerido {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 0.75rem;
   width: 100%;
-  padding: 0.625rem 0.875rem 0.625rem 1rem;
+  height: 3.75rem;
+  padding: 0.5rem 0.875rem 0.5rem 1rem;
   border-radius: 0.625rem;
   text-align: left;
   font-size: 0.875rem;
   background: rgb(var(--v-theme-panel));
   transition: opacity 0.15s;
 }
+.sugerido .que { display: flex; flex-direction: column; min-width: 0; }
 .sugerido strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.sugerido .cambio { font-weight: 400; margin-left: 0.5rem; }
 .sugerido .usar { margin-left: auto; font-weight: 600; white-space: nowrap; }
 .sugerido:hover:not(:disabled) .usar { text-decoration: underline; }
 .sugerido:focus-visible { outline: 0.125rem solid rgb(var(--v-theme-seleccion)); outline-offset: 0.125rem; }
 .sugerido:disabled { opacity: 0.45; }
-.border-bottom {
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-}
-.border {
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+/* Al final: pisa las reglas de arriba. Angosto, «Usar este monto» baja para que el monto entre en una linea. */
+@container (max-width: 44rem) {
+  .cuerpo { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; overflow-y: auto; }
+  .zona { overflow: visible; }
+  .dos-campos { grid-template-columns: minmax(0, 1fr); }
+  .sugerido { flex-direction: column; align-items: stretch; justify-content: center; gap: 0.25rem; height: 5.25rem; }
+  .sugerido .usar { margin-left: 0; }
 }
 </style>

@@ -136,7 +136,7 @@ import { debounce } from '@/utils/debounce'
 import { mensajeDeError } from '@/utils/errors'
 import { copiarDebajo } from '@/utils/lists'
 import { CAMPO, anchoEnPanel } from '@/utils/fields'
-import { MONEDAS, monto } from '@/utils/money'
+import { monedaYCambio, monto } from '@/utils/money'
 import { ALQUILER, SERVICIO } from '@/utils/orders/estado'
 import CardInvoiceSummary from './CardInvoiceSummary.vue'
 import PanelInvoiceOption from './PanelInvoiceOption.vue'
@@ -182,9 +182,7 @@ const { asa, arrastrable, claseDe, clave } = useRowDrag(items)
 const { errores, marcarErrores } = useRowErrors(items)
 const indiceAbierto = computed(() => items.value.indexOf(abierto.value?.item))
 const sePuedeEmitir = computed(() => Boolean(clienteId.value && items.value.length))
-const nombreDeMoneda = (valor) => MONEDAS.find(m => m.value === valor)?.title ?? valor
-const textoDeMoneda = computed(() => (datos.value.moneda === 'PEN' ? nombreDeMoneda('PEN')
-  : `${nombreDeMoneda(datos.value.moneda)} · 1 = ${datos.value.tipo_de_cambio || '?'} soles`))
+const textoDeMoneda = computed(() => monedaYCambio(datos.value.moneda, datos.value.tipo_de_cambio))
 const resumen = computed(() => [clienteInicial.value?.name, datos.value.moneda,
   datos.value.forma_de_pago === 'credito' ? 'Crédito' : 'Contado'].filter(Boolean).join(' · '))
 

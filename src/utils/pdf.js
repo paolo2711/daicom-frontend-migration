@@ -46,3 +46,4 @@ export function imprimirPdf (url) {
 
 // Lo que dice una zona de PDF (PdfDropZone) cuando le sueltan otra cosa.
 export const avisarSoloPdf = () => Toast.fire({ timer: 2500, icon: 'info', title: 'Suelta un archivo PDF.' })
+export const avisarPdfOImagen = () => Toast.fire({ timer: 2500, icon: 'info', title: 'Suelta un PDF o una imagen.' })

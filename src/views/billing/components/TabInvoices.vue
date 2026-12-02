@@ -81,15 +81,15 @@
           </template>
           <template #item.fecha="{ item }">
             <div class="text-no-wrap">{{ fechaCorta(item.invoice_date) || '—' }}</div>
-            <div class="text-caption text-no-wrap"
+            <div v-if="condicionDe(item).texto" class="text-caption text-no-wrap"
                  :class="condicionDe(item).vencida ? 'text-error' : 'text-medium-emphasis'">
               {{ condicionDe(item).texto }}
             </div>
           </template>
           <template #item.total="{ item }">
             <div class="font-weight-medium text-no-wrap">{{ montoDe(item) ? monto(item.amount, item.currency) : '—' }}</div>
-            <div class="text-caption text-no-wrap text-medium-emphasis">
-              {{ item.detraccion_applies ? `Detracción ${importe(item.detraccion_amount)}` : 'Sin detracción' }}
+            <div v-if="item.detraccion_applies" class="text-caption text-no-wrap text-medium-emphasis">
+              Detracción {{ importe(item.detraccion_amount) }}
             </div>
             <div v-for="nota in item.notas" :key="nota.id" class="text-caption text-no-wrap"
                  :class="nota.estado === ACEPTADA ? 'text-medium-emphasis' : `text-${ESTADOS_SUNAT[nota.estado].color}`">

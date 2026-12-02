@@ -82,25 +82,25 @@ export const nombreDe = (factura) =>
 
 export const anulada = (factura) => factura.estado === ANULADA
 
-// La columna Cobro: cuanto falta, lo abonado de lo que el cliente paga y la barra.
+// La columna Cobro: cuanto falta y la barra. Debajo, solo lo que se aparta de lo normal.
 export function cobroDe (factura) {
   const { a_recibir: neto, total_pagado: pagado, saldo_pendiente: saldo, currency } = factura
   const abonos = `${factura.cantidad_de_abonos} ${factura.cantidad_de_abonos === 1 ? 'abono' : 'abonos'}`
   if (anulada(factura)) return { texto: 'Anulada', detalle: pagado > 0 ? abonos : '', porcentaje: null }
   const porcentaje = neto > 0 ? Math.min(100, Math.round((pagado / neto) * 100)) : 0
-  if (saldo < 0) return { texto: `Excedido ${monto(-saldo, currency)}`, detalle: abonos, porcentaje, tono: 'warning' }
-  if (saldo === 0 && pagado > 0) return { texto: 'Pagada', detalle: abonos, porcentaje, tono: 'success' }
+  if (saldo < 0) return { texto: `Excedido ${monto(-saldo, currency)}`, porcentaje, tono: 'warning' }
+  if (saldo === 0 && pagado > 0) return { texto: 'Pagada', porcentaje, tono: 'success' }
   return { texto: `Falta ${monto(saldo, currency)}`, porcentaje,
-           detalle: pagado > 0 ? `Abonado ${importe(pagado)} de ${importe(neto)}` : 'Sin abonos' }
+           detalle: pagado > 0 ? `Abonado ${importe(pagado)} de ${importe(neto)}` : '' }
 }
 
-// Debajo de la fecha: contado, cuando vence o cuantos dias lleva vencida.
+// Debajo de la fecha, solo a credito: cuando vence o cuantos dias lleva vencida.
 export function condicionDe (factura) {
   if (factura.dias_de_atraso) {
     const dias = factura.dias_de_atraso
     return { texto: `${vencimiento(factura)} · ${dias} ${dias === 1 ? 'día' : 'días'}`, vencida: true }
   }
-  return { texto: factura.es_credito ? vencimiento(factura) : 'Contado' }
+  return { texto: factura.es_credito ? vencimiento(factura) : '' }
 }
 
 // Las pildoras de la tabla; se prende una a la vez.

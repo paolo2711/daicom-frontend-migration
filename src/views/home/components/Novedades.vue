@@ -36,63 +36,11 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { CHANGELOG } from '@/data/changelog'
+import { ref } from 'vue'
+import { VERSIONES } from '@/utils/changelog'
 import { fechaCorta } from '@/utils/dates'
 
-// El orden manda: primero lo que suma, despues lo que cambio, al final lo que
-// estaba roto. La seccion sin items no se dibuja.
-const SECCIONES = [
-  { tipo: 'nuevo',   rotulo: 'NUEVO',    icono: 'mdi-plus-circle-outline', color: 'success' },
-  { tipo: 'cambio',  rotulo: 'CAMBIOS',  icono: 'mdi-tune',                color: 'primary' },
-  { tipo: 'arreglo', rotulo: 'ARREGLOS', icono: 'mdi-wrench-outline',      color: 'warning' },
-]
-const NO_SON_SECCION = ['version', 'fecha']
-
-// Un release y todos sus parches se muestran juntos: 3.7.1.0 a 3.7.1.5 son un
-// solo bloque, rotulado con la version mas nueva del grupo. Sin esto, un dia de
-// seis despliegues deja seis desplegables de un renglon cada uno.
-//
-// El agrupado se hace aca y no al escribir el archivo: asi changelog.js lleva
-// una entrada por despliegue con su numero exacto, sin que nadie tenga que
-// acordarse de meterla dentro de otra.
-const grupos = computed(() => {
-  const salida = []
-  // Viene ordenado de mas nuevo a mas viejo, asi que la primera entrada de cada
-  // grupo es la ultima que salio: de ahi sale la etiqueta y la fecha.
-  for (const entrada of CHANGELOG) {
-    const clave = entrada.version.split('.').slice(0, 3).join('.')
-    let grupo = salida[salida.length - 1]
-    if (!grupo || grupo.clave !== clave) {
-      grupo = { clave, etiqueta: entrada.version, fecha: entrada.fecha, porTipo: {} }
-      salida.push(grupo)
-    }
-    for (const [tipo, items] of Object.entries(entrada)) {
-      if (NO_SON_SECCION.includes(tipo)) continue
-      grupo.porTipo[tipo] = [...(grupo.porTipo[tipo] ?? []), ...items]
-    }
-  }
-
-  return salida.map(g => ({ ...g, secciones: armarSecciones(g.porTipo) }))
-})
-
-function armarSecciones(porTipo) {
-  const secciones = SECCIONES
-    .filter(s => porTipo[s.tipo]?.length)
-    .map(s => ({ ...s, items: porTipo[s.tipo] }))
-
-  // Un tipo mal escrito no puede desaparecer sin que se note: cae al final con
-  // su propio rotulo en vez de quedar afuera en silencio.
-  for (const [tipo, items] of Object.entries(porTipo)) {
-    if (SECCIONES.some(s => s.tipo === tipo) || !items.length) continue
-    secciones.push({ tipo, rotulo: `SIN CLASIFICAR (${tipo})`, icono: 'mdi-help-circle-outline', color: 'error', items })
-  }
-  return secciones
-}
-
-const actual = computed(() => grupos.value[0] ?? { secciones: [] })
-const anteriores = computed(() => grupos.value.slice(1))
-
+const [actual = { secciones: [] }, ...anteriores] = VERSIONES
 const abierta = ref(null)
 </script>
 

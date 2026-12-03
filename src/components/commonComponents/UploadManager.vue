@@ -83,7 +83,7 @@ const isDark = computed(() => theme.global.current.value.dark)
 const minimized = ref(false)
 const revision = ref(null)
 const cuentas = computed(() => uploads.cuentas)
-const encabezado = computed(() => resumenDe(cuentas.value) || 'Sin tareas')
+const encabezado = computed(() => resumenDe(cuentas.value))
 // Con un panel lateral abierto queda solo la barra de titulo, a su izquierda.
 const juntoAlPanel = computed(() => appStore.capasLaterales.length > 0)
 

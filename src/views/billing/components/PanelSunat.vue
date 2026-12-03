@@ -81,7 +81,7 @@ const estado = computed(() => {
   if (t && fallida(t)) return { sunat: RECHAZADA }
   if (t && enCurso(t)) {
     return { sunat: ENVIADA, cargando: true, texto: 'Enviando a SUNAT…',
-             aviso: 'Puedes cerrar: el aviso sigue en el panel de subidas.' }
+             aviso: 'Puedes cerrar: si falla, sale en el panel de subidas.' }
   }
   if (props.estadoSunat == null) return { sunat: ENVIADA, cargando: true, texto: 'Leyendo…' }
   return { sunat: props.estadoSunat, aviso: t && conAviso(t) ? t.step : '' }

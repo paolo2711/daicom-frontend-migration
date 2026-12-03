@@ -15,7 +15,7 @@ const SIN_VUELTA = ['saving', 'publishing', 'cancelling', 'removing']
 const TEXTOS_CONVERSION = { generating: 'Procesando Excel...', canceled: 'Cancelado por usuario.', discarded: 'Descartado.' }
 const PDF_BASE = (t) => ({ href: t.url_base, icono: 'mdi-file-pdf-box', texto: t.url_base ? 'Ver PDF Base' : 'Guardado, preparando el enlace' })
 const COMPROBANTE = { grupo: 'comprobante', soloSiFalla: true, icono: 'mdi-file-document-outline', color: 'info' }
-export const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
+const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
 
 // Un tipo de tarea nuevo es una entrada aqui. Cada clave se explica junto a la funcion que la lee.
 const TIPOS = {
@@ -78,7 +78,7 @@ export const refrescaSuFila = (tarea) => !!tipoDe(tarea).refrescaSuFila
 // El PDF no pertenece a ningun certificado: se lleva y listo.
 export const seDescarga = (tarea) => !!tipoDe(tarea).seDescarga
 // Facturas, guias y notas enviadas a SUNAT: se miran en su pestaña, y la rechazada se corrige alla, no se reintenta.
-export const esComprobante = (tarea) => tipoDe(tarea).grupo === 'comprobante'
+const esComprobante = (tarea) => tipoDe(tarea).grupo === 'comprobante'
 
 // Los tipos con `lote` van en una sola fila del panel.
 export const loteDe = (tarea) => tipoDe(tarea).lote || null

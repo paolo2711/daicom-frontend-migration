@@ -50,7 +50,8 @@ export function useUploadActions() {
 
   const cancelar = (tarea) => ACCIONES[tarea.type]?.cancelar?.(tarea)
   const reintentar = (tarea) => ACCIONES[tarea.type]?.reintentar?.(tarea)
-  const reintentarFallidas = () => uploads.tareas.filter(reintentable).forEach(reintentar)
+  const cancelarVarias = (tareas) => tareas.forEach(cancelar)
+  const reintentarFallidas = (tareas = uploads.delPanel) => tareas.filter(reintentable).forEach(reintentar)
 
   function bajarRescate(tarea) {
     if (!tarea.offline_url) return
@@ -58,14 +59,14 @@ export function useUploadActions() {
     quitar(tarea)
   }
 
-  // Deja las que corren. Las otras pestañas limpian lo mismo.
+  // Lo que se ve y ya no corre. Las otras pestañas limpian lo mismo.
   function limpiarTerminadas() {
-    uploads.tareas.filter((t) => !enCurso(t)).forEach((t) => {
+    uploads.delPanel.filter((t) => !enCurso(t)).forEach((t) => {
       soltarRescate(t)
       uploads.quitar(t.id, t.type)
     })
     avisarLimpieza()
   }
 
-  return { quitar, cancelar, reintentar, reintentarFallidas, bajarRescate, limpiarTerminadas }
+  return { quitar, cancelar, cancelarVarias, reintentar, reintentarFallidas, bajarRescate, limpiarTerminadas }
 }

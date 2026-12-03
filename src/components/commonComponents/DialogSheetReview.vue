@@ -36,7 +36,7 @@ import CertificateDataService from '@/services/certificates/certificateDataServi
 import { avisarProgreso } from '@/services/websockets/panelChannel'
 import { mensajeDeError } from '@/utils/errors'
 import { guardarArchivo } from '@/utils/files'
-import { seDescarga, yaRevisada } from '@/utils/uploadTasks'
+import { esperandoRevision, seDescarga, yaRevisada } from '@/utils/uploadTasks'
 
 const appStore = useAppStore()
 const uploads = useUploadStore()
@@ -62,6 +62,14 @@ function abrir(t) {
   abierto.value = true
 }
 
+// Como la bandeja de un correo: al terminar con uno se abre el que sigue en el panel.
+function siguiente() {
+  const actual = tarea.value
+  const otra = uploads.delPanel.find((t) => esperandoRevision(t) && !(t.id === actual.id && t.type === actual.type))
+  if (otra) abrir(otra)
+  else abierto.value = false
+}
+
 // El temporal lo suelta el que termina de usarlo: aprobar lo borra en el servidor; descargar y descartar, desde aca.
 const soltarTemporal = () => CertificateDataService.soltarTemporal(tarea.value.url).catch(() => {})
 
@@ -71,7 +79,7 @@ function descartar() {
   soltarTemporal()
   uploads.actualizar(id, type, { status: 'discarded', progress: 0, step: '', url: '' })
   avisarProgreso(tarea.value, { status: 'discarded' })
-  abierto.value = false
+  siguiente()
 }
 
 // Si otra pestaña lo aprobo o lo descarto mientras aca estaba abierto, no queda nada que revisar.
@@ -89,7 +97,7 @@ async function descargar() {
   }
   soltarTemporal()
   quitar(tarea.value)
-  abierto.value = false
+  siguiente()
 }
 
 // El visor se cierra cuando el guardado confirma: si falla, el PDF y el temporal siguen.
@@ -107,7 +115,7 @@ async function aprobar() {
     })
     uploads.actualizar(id, type, { status: 'saved', step: 'Guardado en el sistema', url_base: data?.uploaded_xls_url || '' })
     Toast.fire({ ...appStore.toastGuardadoExito, title: '¡Excel guardado!' })
-    abierto.value = false
+    siguiente()
   } catch (e) {
     const mensaje = mensajeDeError(e, 'El disco de red no respondió.')
 

@@ -112,8 +112,8 @@ export const useAppStore = defineStore('app', {
     // Upload Manager para no solaparse con ella en ventanas angostas.
     selectionActive: false,
 
-    // Paneles laterales abiertos (FloatingSidePanel): mientras haya uno, el Upload Manager no se muestra.
-    panelesLaterales: 0,
+    // La capa (z-index) de cada panel lateral abierto: el de subidas se pone justo encima, junto a ellos.
+    capasLaterales: [],
 
     // Aviso de nueva versión (lo enciende el WS).
     updateAvailable: false,

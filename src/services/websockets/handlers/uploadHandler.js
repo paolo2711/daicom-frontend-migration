@@ -19,7 +19,7 @@ function processUploadProgress(data, uploads) {
 
   // 1. Limpieza masiva (el usuario presiono Cerrar Panel en otra pestana).
   if (data.status === 'dismiss_all_done') {
-    const done = uploads.tareas.filter(t => !enCurso(t))
+    const done = uploads.delPanel.filter(t => !enCurso(t))
     done.forEach(t => uploads.quitar(t.id, t.type))
     return
   }

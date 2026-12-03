@@ -21,7 +21,7 @@ export function avisarProgreso(tarea, { progress = 0, status, attempts = 0, step
 
 export const avisarQuitada = (tarea) => avisarProgreso(tarea, { status: 'dismiss_task' })
 
-export const avisarLimpieza = () => avisarProgreso({ id: 'all', code: 'all', type: 'all' }, { status: 'dismiss_all_done' })
+export const avisarHechasQuitadas = (tipo = 'all') => avisarProgreso({ id: 'all', code: 'all', type: tipo }, { status: 'dismiss_done' })
 
 // El trabajo corre en el servidor, asi que cancelarlo se le avisa a el.
 export const cancelarEnServidor = (accion, id) => enviar({ action: accion, cert_id: id })

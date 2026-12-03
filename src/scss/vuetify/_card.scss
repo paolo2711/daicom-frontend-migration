@@ -97,3 +97,14 @@
   font-weight: 600;
 }
 .sin-seleccion { user-select: none; }
+// La fila de un bloque del panel de subidas: la de lo hecho, la de una tanda y la de una tarea.
+.fila-subida { display: flex; align-items: center; gap: 0.5rem; min-height: 3.5rem; padding: 0.25rem 0.5rem 0.25rem 1rem; font-size: 0.8125rem; }
+.fila-subida + .fila-subida { border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity)); }
+.fila-subida--abre { cursor: pointer; }
+.fila-subida--abre:hover { background: rgba(var(--v-theme-on-surface), 0.04); }
+.fila-subida__estado { font-size: 0.75rem; }
+// El › ocupa lo que un boton de icono: ✕, ⤓ y › caen en la misma columna.
+.fila-subida__abrir { min-width: 1.75rem; }
+// Lo hecho ya no pide nada: fila baja y gris, siempre la ultima.
+.fila-subida--hecha { min-height: 2.25rem; padding-top: 0; padding-bottom: 0; font-size: 0.75rem; }
+.boton-subidas.v-btn { text-transform: none; letter-spacing: normal; font-size: 0.8125rem; }

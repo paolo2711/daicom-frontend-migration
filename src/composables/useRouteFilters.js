@@ -7,8 +7,9 @@ export function useRouteFilters (poner, aplicar = () => {}) {
   const route = useRoute()
   const { path } = route
   poner(route.query)
-  watch(() => route.query, (query) => {
-    if (route.path !== path) return
+  // `abrir` no pide filtros: abre un panel y la lista queda como estaba (useOpenFromQuery).
+  watch(() => route.query, (query, antes) => {
+    if (route.path !== path || query.abrir || antes.abrir) return
     poner(query)
     aplicar()
   })

@@ -1,8 +1,8 @@
 import { useUploadStore } from '@/stores/uploadStore'
 import CertificateDataService from '@/services/certificates/certificateDataService'
-import { avisarLimpieza, avisarQuitada } from '@/services/websockets/panelChannel'
+import { avisarHechasQuitadas, avisarQuitada } from '@/services/websockets/panelChannel'
 import { mensajeDeError } from '@/utils/errors'
-import { enCurso, reintentable } from '@/utils/uploadTasks'
+import { reintentable } from '@/utils/uploadTasks'
 
 // La firma y la conversion corren en UploadQR.vue y UploadSheets.vue: se les pide por evento.
 const emitir = (nombre, detail) => window.dispatchEvent(new CustomEvent(nombre, { detail }))
@@ -59,14 +59,11 @@ export function useUploadActions() {
     quitar(tarea)
   }
 
-  // Lo que se ve y ya no corre. Las otras pestañas limpian lo mismo.
-  function limpiarTerminadas() {
-    uploads.delPanel.filter((t) => !enCurso(t)).forEach((t) => {
-      soltarRescate(t)
-      uploads.quitar(t.id, t.type)
-    })
-    avisarLimpieza()
+  // La linea de lo hecho de un tipo, o todas sin tipo. Las otras pestañas quitan lo mismo.
+  function quitarHechas(tipo) {
+    uploads.ocultarHechas(tipo)
+    avisarHechasQuitadas(tipo)
   }
 
-  return { quitar, cancelar, cancelarVarias, reintentar, reintentarFallidas, bajarRescate, limpiarTerminadas }
+  return { quitar, cancelarVarias, reintentarFallidas, bajarRescate, quitarHechas }
 }

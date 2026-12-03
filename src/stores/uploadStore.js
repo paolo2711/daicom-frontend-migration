@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { TIPOS_DE_FILA, conAviso, cuentasDe, enCurso, enElPanel, loteDe, terminada } from '@/utils/uploadTasks'
+import { TIPOS_DE_FILA, bloquesDe, cuentasDe, enCurso, enElPanel, enTanda, hecha, hechasFueraDeCorrida, porRevisar, terminada } from '@/utils/uploadTasks'
 
 const CLAVE = 'daicom_uploads'
 const FIN_DE_SUBIDA = ['success', 'warning']
@@ -13,43 +13,47 @@ function marcarSinConfirmar(cambios, anterior) {
   return terminaAhora ? { ...cambios, confirmada: false, terminadaEn: Date.now() } : cambios
 }
 
-const LISTA_PARA_SALIR = (t) => terminada(t) && !conAviso(t)
+// `tanda` separa la tanda que corre de lo hecho antes: la que arranca con otra corriendo entra a la de esa.
+// `hechaEn` separa lo de hoy de lo de otro dia.
+function sellar(tarea, anterior, tareas) {
+  const ahora = Date.now()
+  const enMarcha = () => tareas.find((t) => t.type === tarea.type && enTanda(t) && t !== anterior)?.tanda
+  return {
+    ...tarea,
+    ...(enTanda(tarea) && !(anterior && enTanda(anterior)) && { tanda: enMarcha() || ahora }),
+    ...(hecha(tarea) && !(anterior && hecha(anterior)) && { hechaEn: ahora }),
+  }
+}
+
+const deHoy = (ms) => !!ms && new Date(ms).toDateString() === new Date().toDateString()
+// Lo hecho otro dia ya esta en su fila; lo pendiente y lo fallido siguen.
+const vigente = (t) => !hecha(t) || deHoy(t.hechaEn)
 // Fuera del panel, una tarea solo sirve mientras mande sobre el icono de su fila.
 const sobra = (t) => t.oculta && (t.confirmada || !TIPOS_DE_FILA.includes(t.type))
 
 // Las tareas del panel de subidas. Viven en localStorage; tras recargar, lo que no se ve ni corre sobra: la tabla ya vino al dia.
 export const useUploadStore = defineStore('uploads', {
   state: () => ({
-    tareas: (JSON.parse(localStorage.getItem(CLAVE)) || []).filter((t) => enElPanel(t) || enCurso(t)),
+    tareas: (JSON.parse(localStorage.getItem(CLAVE)) || []).filter((t) => (enElPanel(t) || enCurso(t)) && vigente(t)),
   }),
 
   getters: {
     tarea: (state) => (tipo, id) => state.tareas.find(mismaTarea(id, tipo)),
-    delPanel: (state) => state.tareas.filter(enElPanel),
-    // Una fila por tarea, y una por tipo para las que van por lote. El lote de una sola es una fila comun.
-    filas() {
-      const filas = []
-      const lotes = {}
-      this.delPanel.forEach((t) => {
-        if (!loteDe(t)) return filas.push({ clave: t.type + t.id, tarea: t })
-        if (!lotes[t.type]) filas.push((lotes[t.type] = { clave: t.type, tareas: [] }))
-        lotes[t.type].tareas.push(t)
-      })
-      return filas.map((f) => (f.tareas?.length === 1 ? { clave: f.clave + f.tareas[0].id, tarea: f.tareas[0] } : f))
-    },
-    // Los tipos por lote cuyas tareas terminaron todas bien.
-    lotesListos() {
-      const tipos = [...new Set(this.delPanel.filter(loteDe).map((t) => t.type))]
-      return tipos.filter((tipo) => this.delPanel.filter((t) => t.type === tipo).every(LISTA_PARA_SALIR))
+    delPanel: (state) => state.tareas.filter((t) => enElPanel(t) && vigente(t)),
+    bloques() {
+      return bloquesDe(this.delPanel)
     },
     cuentas() {
       return cuentasDe(this.delPanel)
+    },
+    porRevisar() {
+      return this.delPanel.filter(porRevisar)
     },
   },
 
   actions: {
     agregar(tarea) {
-      this.tareas.push(marcarSinConfirmar(tarea, null))
+      this.tareas.push(sellar(marcarSinConfirmar(tarea, null), null, this.tareas))
       this.guardar()
     },
     actualizar(id, tipo, cambios) {
@@ -57,7 +61,7 @@ export const useUploadStore = defineStore('uploads', {
       if (i === -1) return
       const anterior = this.tareas[i]
       const vuelve = anterior.oculta && cambios.status && !terminada(cambios) ? { oculta: false } : {}
-      this.tareas[i] = { ...anterior, ...marcarSinConfirmar(cambios, anterior), ...vuelve }
+      this.tareas[i] = sellar({ ...anterior, ...marcarSinConfirmar(cambios, anterior), ...vuelve }, anterior, this.tareas)
       this.guardar()
     },
     // La tarea deja de mandar sobre la fila una vez que llego el dato del server.
@@ -68,11 +72,11 @@ export const useUploadStore = defineStore('uploads', {
       t.confirmada = true
       this.guardar()
     },
-    // Sale del panel; sigue mandando sobre el icono de su fila hasta que el server la confirme.
-    ocultar(tipo) {
-      this.tareas.forEach((t) => {
-        if (t.type === tipo && LISTA_PARA_SALIR(t)) t.oculta = true
-      })
+    // Quita la linea de lo hecho de un tipo, o todas sin tipo. Cada tarea sigue mandando sobre su icono hasta que el server la confirme.
+    ocultarHechas(tipo) {
+      const panel = this.delPanel
+      const tipos = tipo ? [tipo] : [...new Set(panel.map((t) => t.type))]
+      tipos.forEach((t) => hechasFueraDeCorrida(panel, t).forEach((tarea) => { tarea.oculta = true }))
       this.tareas = this.tareas.filter((t) => !sobra(t))
       this.guardar()
     },

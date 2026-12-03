@@ -12,25 +12,23 @@ const DETENIDA  = ['canceled', 'discarded']
 // conteste si alcanzo a frenar y 'removing' lo saca del portal.
 const SIN_VUELTA = ['saving', 'publishing', 'cancelling', 'removing']
 
-const TEXTOS_CONVERSION = { generating: 'Procesando Excel...', canceled: 'Cancelado por usuario.', discarded: 'Descartado.' }
-const PDF_BASE = (t) => ({ href: t.url_base, icono: 'mdi-file-pdf-box', texto: t.url_base ? 'Ver PDF Base' : 'Guardado, preparando el enlace' })
-const COMPROBANTE = { grupo: 'comprobante', soloSiFalla: true, icono: 'mdi-file-document-outline', color: 'info' }
 const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
+const TEXTOS_CONVERSION = { generating: 'Convirtiendo el Excel', canceled: 'Cancelado por usuario.', discarded: 'Descartado.' }
+const LOTE_CONVERSION = { corriendo: 'Convirtiendo', listas: (n) => cuantos(n, 'convertido', 'convertidos') }
+const COMPROBANTE = { grupo: 'comprobante', soloSiFalla: true }
 
 // Un tipo de tarea nuevo es una entrada aqui. Cada clave se explica junto a la funcion que la lee.
 const TIPOS = {
   sheet: {
-    grupo: 'conversion', fila: true, refrescaSuFila: true, icono: 'mdi-file-excel-box', color: 'green-darken-2', enlace: PDF_BASE,
-    textos: { ...TEXTOS_CONVERSION, success: 'Listo para revisión.', saving: 'Guardando...', saved: 'Guardado en el sistema' },
+    grupo: 'conversion', fila: true, refrescaSuFila: true, lote: LOTE_CONVERSION, hechas: (n) => cuantos(n, 'guardado', 'guardados'),
+    textos: { ...TEXTOS_CONVERSION, success: 'Listo para revisar', saving: 'Guardando...', saved: 'Guardado en el sistema' },
   },
   suelto: {
-    grupo: 'conversion', seDescarga: true, icono: 'mdi-file-excel-box', color: 'green-darken-2', enlace: PDF_BASE,
-    textos: { ...TEXTOS_CONVERSION, success: 'Listo para descargar.' },
+    grupo: 'conversion', seDescarga: true, lote: LOTE_CONVERSION,
+    textos: { ...TEXTOS_CONVERSION, success: 'Listo para descargar' },
   },
   qr: {
-    grupo: 'firma', fila: true, icono: 'mdi-file-pdf-box', color: 'red-darken-2',
-    lote: { corriendo: 'Firmando QR', listas: (n) => cuantos(n, 'firmado', 'firmados'), fallidas: (n) => `${n} sin firmar` },
-    enlace: (t) => ({ href: t.url, icono: 'mdi-cloud-check', texto: 'Ver PDF Subido' }),
+    grupo: 'firma', fila: true, lote: { corriendo: 'Firmando' }, hechas: (n) => cuantos(n, 'firmado', 'firmados'),
     textos: {
       generating: 'Iniciando proceso...',
       uploading: 'Enviando a la red...',
@@ -43,18 +41,21 @@ const TIPOS = {
     },
   },
   nube: {
-    grupo: 'baja', icono: 'mdi-cloud-remove-outline', color: 'blue-grey',
-    lote: {
-      corriendo: 'Sacando de la nube',
-      listas: (n) => `${cuantos(n, 'sacado', 'sacados')} de la nube`,
-      fallidas: (n) => `${n} sin sacar de la nube`,
-    },
+    grupo: 'baja', lote: { corriendo: 'Sacando' }, hechas: (n) => `${cuantos(n, 'sacado', 'sacados')} de la nube`,
     textos: { removing: 'Eliminando de la nube...', success: 'Eliminado de la nube.' },
   },
-  invoice: COMPROBANTE,
-  dispatchguide: COMPROBANTE,
-  creditnote: COMPROBANTE,
+  invoice: { ...COMPROBANTE, abreEn: 'billing-invoices' },
+  dispatchguide: { ...COMPROBANTE, abreEn: 'billing-dispatch-guides' },
+  creditnote: { ...COMPROBANTE, abreEn: 'billing-invoices' },
 }
+
+// Un bloque del panel por grupo, siempre en este orden: un bloque no se mueve cuando vas a tocarlo.
+const BLOQUES = [
+  { grupo: 'conversion', nombre: 'Excel', porReintentar: (n) => `Reintentar los ${n}` },
+  { grupo: 'firma', nombre: 'Firma QR', porReintentar: (n) => `Reintentar las ${n}` },
+  { grupo: 'baja', nombre: 'Sacar de la nube', porReintentar: (n) => `Reintentar las ${n}` },
+  { grupo: 'comprobante', nombre: 'Facturación' },
+]
 
 const tipoDe = (tarea) => TIPOS[tarea.type] || {}
 
@@ -62,13 +63,15 @@ const tipoDe = (tarea) => TIPOS[tarea.type] || {}
 export const TIPOS_DE_FILA = Object.keys(TIPOS).filter((tipo) => TIPOS[tipo].fila)
 
 export const enCurso   = (tarea) => EN_CURSO.includes(tarea.status)
-// Lo que corre la pestaña con su propio pedido, no el servidor: aprobar el PDF
-// ('saving') y subir el PDF rescatado. Del servidor no hay avisos que pedirle.
-export const enElServidor = (tarea) =>
-  enCurso(tarea) && tarea.status !== 'saving' && tarea.source !== 'manual'
+// Aprobar el PDF revisado: lo corre la pestaña de quien revisa, con su propio pedido.
+const aprobando = (tarea) => tarea.status === 'saving'
+// Aprobar no es parte de la tanda.
+export const enTanda   = (tarea) => enCurso(tarea) && !aprobando(tarea)
+// Lo que se le pregunta al servidor al recargar: aprobar y subir el PDF rescatado los corre la pestaña.
+export const enElServidor = (tarea) => enCurso(tarea) && !aprobando(tarea) && tarea.source !== 'manual'
 export const fallida   = (tarea) => FALLIDA.includes(tarea.status)
 export const terminada = (tarea) => TERMINADA.includes(tarea.status)
-export const detenida  = (tarea) => DETENIDA.includes(tarea.status)
+const detenida  = (tarea) => DETENIDA.includes(tarea.status)
 // Termino, con algo que decir.
 export const conAviso  = (tarea) => tarea.status === 'warning'
 
@@ -80,23 +83,33 @@ export const seDescarga = (tarea) => !!tipoDe(tarea).seDescarga
 // Facturas, guias y notas enviadas a SUNAT: se miran en su pestaña, y la rechazada se corrige alla, no se reintenta.
 const esComprobante = (tarea) => tipoDe(tarea).grupo === 'comprobante'
 
-// Los tipos con `lote` van en una sola fila del panel.
-export const loteDe = (tarea) => tipoDe(tarea).lote || null
-// Lo que se mira en su pestaña entra al panel solo si fallo; el lote que termino bien sale (`oculta`).
-export const enElPanel = (tarea) => !tarea.oculta && (!tipoDe(tarea).soloSiFalla || fallida(tarea))
+// Los tipos con `lote` corren en tandas: una barra por tanda y una linea para lo hecho.
+const loteDe = (tarea) => tipoDe(tarea).lote || null
+// Lo que la tanda ya termino, salga como salga despues.
+const listasDe = (corrida) => corrida.filter((t) => !enTanda(t) && !fallida(t)).length
+// Lo que se mira en su pestaña entra solo si fallo. Lo cancelado o descartado lo decidio el usuario: sale.
+export const enElPanel = (tarea) => !tarea.oculta && !detenida(tarea) && (!tipoDe(tarea).soloSiFalla || fallida(tarea))
 
-export const cancelable = (tarea) => enCurso(tarea) && !SIN_VUELTA.includes(tarea.status) && !esComprobante(tarea)
+const cancelable = (tarea) => enCurso(tarea) && !SIN_VUELTA.includes(tarea.status) && !esComprobante(tarea)
 
 // Una conversion en 'success' tiene el PDF hecho y todavia sin guardar: lo que
 // sigue no es cerrarla, es que alguien lo revise.
 export const esperandoRevision = (tarea) =>
   esConversion(tarea) && tarea.status === 'success'
+// La cola del visor: lo que espera y lo que se esta aprobando.
+export const porRevisar = (tarea) => esperandoRevision(tarea) || aprobando(tarea)
 
 // Aprobada o descartada: su PDF temporal ya no existe.
 export const yaRevisada = (tarea) => ['saved', 'discarded'].includes(tarea.status)
 
 // Un archivo subido del navegador no se puede repetir: solo viajo una vez.
 export const reintentable = (tarea) => fallida(tarea) && tarea.source !== 'manual' && !esComprobante(tarea)
+
+// Donde se corrige: su pestaña de Facturacion, que lo abre en su panel (useOpenFromQuery).
+export const rutaDe = (tarea) => {
+  const pestana = tipoDe(tarea).abreEn
+  return pestana ? { name: pestana, query: { abrir: `${tarea.type}-${tarea.id}` } } : null
+}
 
 export function textoDe(tarea) {
   if (fallida(tarea)) return tarea.error_msg || 'Error de conexión / servidor'
@@ -105,46 +118,73 @@ export function textoDe(tarea) {
   return (typeof texto === 'function' ? texto(tarea) : texto) || ''
 }
 
-// Un Excel por revisar va en ambar, como su boton: el verde es de los guardados.
-export function iconoDe(tarea) {
-  if (esperandoRevision(tarea)) return { icono: 'mdi-file-excel-box', color: 'amber-darken-2' }
-  const { icono = 'mdi-file-pdf-box', color = 'red-darken-2' } = tipoDe(tarea)
-  return { icono, color }
+// Salio bien y no espera nada: va en la linea de su tipo, no en una fila.
+export const hecha = (tarea) => terminada(tarea) && !conAviso(tarea) && !esperandoRevision(tarea)
+
+// La tanda que corre de un tipo por lote: las tareas que entraron a la tanda de las que siguen corriendo.
+function corridaDe(tareas, tipo) {
+  const delTipo = tareas.filter((t) => t.type === tipo)
+  const corriendo = delTipo.filter(enTanda)
+  if (!loteDe({ type: tipo }) || !corriendo.length) return []
+  const desde = Math.min(...corriendo.map((t) => t.tanda || 0))
+  return delTipo.filter((t) => (t.tanda || 0) >= desde)
 }
 
-// Lo que se abre de una tarea terminada; null si no deja nada que abrir (sacar de la nube, comprobantes).
-export const enlaceDe = (tarea) => tipoDe(tarea).enlace?.(tarea) || null
+// Lo hecho que va en la linea de su tipo: lo de la tanda que corre se cuenta en su barra.
+export const hechasFueraDeCorrida = (tareas, tipo) => {
+  const corrida = corridaDe(tareas, tipo)
+  return tareas.filter((t) => t.type === tipo && hecha(t) && !corrida.includes(t))
+}
 
-export const colorDeProgreso = (tarea) => (esConversion(tarea) ? 'amber-darken-2' : 'primary')
+export const textoDeHechas = (tipo, n) => TIPOS[tipo]?.hechas?.(n) || ''
 
-// Cancelada y descartada van aparte: no son errores. Un PDF sin revisar todavia no esta listo.
+// El titulo de la barra de una tanda: «3 de 15 convertidos».
+export const textoDeCorrida = (tipo, corrida) => {
+  const lote = loteDe({ type: tipo })
+  return `${listasDe(corrida)} de ${(lote.listas || TIPOS[tipo].hechas)(corrida.length)}`
+}
+
+// Los bloques con algo que mostrar, en su orden. Dentro, de lo que mas te pide a lo que menos: corre, por revisar, fallo, hecho.
+export function bloquesDe(tareas) {
+  return BLOQUES.map((bloque) => {
+    const delBloque = tareas.filter((t) => tipoDe(t).grupo === bloque.grupo)
+    const tipos = [...new Set(delBloque.map((t) => t.type))]
+    const corridas = tipos.map((tipo) => ({ tipo, tareas: corridaDe(delBloque, tipo) })).filter((c) => c.tareas.length)
+    const hechas = tipos.map((tipo) => ({ tipo, n: hechasFueraDeCorrida(delBloque, tipo).length })).filter((h) => h.n)
+    const enBarra = corridas.flatMap((c) => c.tareas.filter((t) => enTanda(t) || hecha(t)))
+    const filas = delBloque.filter((t) => !hecha(t) && !enBarra.includes(t))
+    const fallidas = filas.filter(fallida)
+    const reintentables = fallidas.filter(reintentable)
+    const n = reintentables.length
+    const reintentar = n === 1 ? 'Reintentar' : n ? bloque.porReintentar(n) : ''
+    return {
+      ...bloque, corridas, hechas, fallidas, reintentables, reintentar,
+      porRevisar: filas.filter(porRevisar),
+      pendientes: filas.filter((t) => !fallida(t) && !porRevisar(t)),
+      cancelables: delBloque.filter(cancelable),
+    }
+  }).filter((b) => b.corridas.length || b.hechas.length || b.porRevisar.length || b.pendientes.length || b.fallidas.length)
+}
+
+// Cancelada y descartada no entran al panel. Un PDF sin revisar todavia no esta listo.
 export function cuentasDe(tareas) {
   const cuantas = (condicion) => tareas.filter(condicion).length
   return {
     enCurso: cuantas(enCurso),
-    porRevisar: cuantas(esperandoRevision),
-    listas: cuantas((t) => terminada(t) && !conAviso(t) && !esperandoRevision(t)),
-    conAviso: cuantas(conAviso),
+    porRevisar: cuantas(porRevisar),
     fallidas: cuantas(fallida),
-    canceladas: cuantas((t) => t.status === 'canceled'),
-    descartadas: cuantas((t) => t.status === 'discarded'),
-    terminadas: cuantas((t) => !enCurso(t)),
-    reintentables: cuantas(reintentable),
   }
 }
 
-// Un segmento por estado, sin frases ambiguas. Un lote dice con sus palabras que se hizo y que no.
-export function resumenDe(c, {
-  listas = (n) => cuantos(n, 'lista', 'listas'),
-  fallidas = (n) => cuantos(n, 'fallo', 'fallos'),
-} = {}) {
-  return [
-    c.enCurso && `${c.enCurso} en proceso`,
-    c.porRevisar && `${c.porRevisar} por revisar`,
-    c.listas && listas(c.listas),
-    c.conAviso && `${c.conAviso} con aviso`,
-    c.fallidas && fallidas(c.fallidas),
-    c.canceladas && cuantos(c.canceladas, 'cancelada', 'canceladas'),
-    c.descartadas && cuantos(c.descartadas, 'descartada', 'descartadas'),
-  ].filter(Boolean).join(' · ')
+// Una sola frase, lo que mas te toca: lo fallido, lo por revisar, lo que corre.
+export function encabezadoDe(tareas) {
+  const c = cuentasDe(tareas)
+  if (c.fallidas) return `${c.fallidas} con error`
+  if (c.porRevisar) return `${c.porRevisar} por revisar`
+  const corriendo = tareas.find(enTanda)
+  if (!corriendo) return 'Todo listo'
+  const lote = loteDe(corriendo)
+  if (!lote) return `${c.enCurso} en proceso`
+  const corrida = corridaDe(tareas, corriendo.type)
+  return `${lote.corriendo} ${listasDe(corrida)} de ${corrida.length}`
 }

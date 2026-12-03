@@ -1,6 +1,22 @@
 <template>
   <pdf-preview-dialog v-model="abierto" :url="url" :error="error">
     <template #encabezado>
+      <v-tooltip location="bottom" text="Cerrar">
+        <template v-slot:activator="{ props: tooltipProps }">
+          <v-btn v-bind="tooltipProps" icon="mdi-close" variant="text" :disabled="guardando" @click="abierto = false" />
+        </template>
+      </v-tooltip>
+      <v-tooltip location="bottom" text="Anterior">
+        <template v-slot:activator="{ props: tooltipProps }">
+          <v-btn v-bind="tooltipProps" icon="mdi-chevron-left" variant="text" :disabled="cola.length < 2 || guardando" @click="mover(-1)" />
+        </template>
+      </v-tooltip>
+      <span class="text-body-2 text-no-wrap">{{ indice + 1 }} de {{ cola.length }}</span>
+      <v-tooltip location="bottom" text="Siguiente">
+        <template v-slot:activator="{ props: tooltipProps }">
+          <v-btn v-bind="tooltipProps" icon="mdi-chevron-right" variant="text" :disabled="cola.length < 2 || guardando" class="mr-4" @click="mover(1)" />
+        </template>
+      </v-tooltip>
       <v-icon class="mr-2 d-none d-md-flex">mdi-file-pdf-box</v-icon>
       <span class="text-subtitle-1 font-weight-bold mr-4 d-none d-md-flex">Nombre:</span>
       <v-text-field v-model="nombre" density="compact" variant="outlined" hide-details
@@ -36,7 +52,7 @@ import CertificateDataService from '@/services/certificates/certificateDataServi
 import { avisarProgreso } from '@/services/websockets/panelChannel'
 import { mensajeDeError } from '@/utils/errors'
 import { guardarArchivo } from '@/utils/files'
-import { esperandoRevision, seDescarga, yaRevisada } from '@/utils/uploadTasks'
+import { seDescarga, yaRevisada } from '@/utils/uploadTasks'
 
 const appStore = useAppStore()
 const uploads = useUploadStore()
@@ -62,11 +78,18 @@ function abrir(t) {
   abierto.value = true
 }
 
-// Como la bandeja de un correo: al terminar con uno se abre el que sigue en el panel.
-function siguiente() {
-  const actual = tarea.value
-  const otra = uploads.delPanel.find((t) => esperandoRevision(t) && !(t.id === actual.id && t.type === actual.type))
-  if (otra) abrir(otra)
+// Como la bandeja de un correo: las flechas dan la vuelta y al decidir uno se abre el que le seguia.
+const cola = computed(() => uploads.porRevisar)
+const indice = computed(() => cola.value.findIndex((t) => t.id === tarea.value?.id && t.type === tarea.value?.type))
+
+const mover = (paso) => abrir(cola.value[(indice.value + paso + cola.value.length) % cola.value.length])
+
+// Cerrar sin decidir deja la cola donde estaba.
+const abrirCola = () => abrir(cola.value[Math.max(indice.value, 0)])
+
+// `desde` es su lugar antes de decidir: el que le seguia ocupa ese lugar.
+function siguiente(desde) {
+  if (cola.value.length) abrir(cola.value[desde % cola.value.length])
   else abierto.value = false
 }
 
@@ -76,10 +99,11 @@ const soltarTemporal = () => CertificateDataService.soltarTemporal(tarea.value.u
 // Descartar deja el rastro a la vista; las otras pestañas se enteran por el servidor.
 function descartar() {
   const { id, type } = tarea.value
+  const desde = indice.value
   soltarTemporal()
   uploads.actualizar(id, type, { status: 'discarded', progress: 0, step: '', url: '' })
   avisarProgreso(tarea.value, { status: 'discarded' })
-  siguiente()
+  siguiente(desde)
 }
 
 // Si otra pestaña lo aprobo o lo descarto mientras aca estaba abierto, no queda nada que revisar.
@@ -89,6 +113,7 @@ watch(() => tareaEnElVisor.value && yaRevisada(tareaEnElVisor.value), (revisada)
 })
 
 async function descargar() {
+  const desde = indice.value
   try {
     const respuesta = await fetch(url.value)
     guardarArchivo(await respuesta.blob(), nombre.value + '.pdf')
@@ -97,25 +122,26 @@ async function descargar() {
   }
   soltarTemporal()
   quitar(tarea.value)
-  siguiente()
+  siguiente(desde)
 }
 
 // El visor se cierra cuando el guardado confirma: si falla, el PDF y el temporal siguen.
 async function aprobar() {
   if (guardando.value) return
   const { id, type } = tarea.value
+  const desde = indice.value
   guardando.value = true
   error.value = ''
   uploads.actualizar(id, type, { status: 'saving', step: 'Guardando en red local...', error_msg: '' })
 
   try {
-    const { data } = await CertificateDataService.patch(id, {
+    await CertificateDataService.patch(id, {
       final_name: nombre.value + '.pdf',
       temp_url: tarea.value.url,
     })
-    uploads.actualizar(id, type, { status: 'saved', step: 'Guardado en el sistema', url_base: data?.uploaded_xls_url || '' })
+    uploads.actualizar(id, type, { status: 'saved', step: 'Guardado en el sistema' })
     Toast.fire({ ...appStore.toastGuardadoExito, title: '¡Excel guardado!' })
-    siguiente()
+    siguiente(desde)
   } catch (e) {
     const mensaje = mensajeDeError(e, 'El disco de red no respondió.')
 
@@ -134,5 +160,5 @@ async function aprobar() {
   }
 }
 
-defineExpose({ abrir })
+defineExpose({ abrirCola })
 </script>

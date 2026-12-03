@@ -46,9 +46,10 @@
 <script setup>
 import { computed, onBeforeUnmount, watch } from 'vue'
 import FloatingSidePanel from '@/components/shared/FloatingSidePanel.vue'
-import { useAppStore } from '@/stores/appStore'
+import { useUploadStore } from '@/stores/uploadStore'
 import { ENVIADA, ESTADOS, POR_ENVIAR, RECHAZADA, REVISAR, avisoDelPlazo, fueraDePlazo, loQueDijo } from '@/utils/billing/sunat'
-import { conAviso, enCurso, fallida, tareaDe, terminada } from '@/utils/uploadTasks'
+import { conAviso, enCurso, fallida, terminada } from '@/utils/uploadTasks'
+import { avisarQuitada } from '@/services/websockets/panelChannel'
 
 // Un comprobante en el panel lateral: Ver informacion y lo recien emitido. Si tiene una tarea de envio, su
 // estado manda; la rechazada al enviarla solo ofrece Corregir.
@@ -72,8 +73,8 @@ const props = defineProps({
 })
 const emit = defineEmits(['cerrar', 'accion', 'tarea-terminada'])
 
-const appStore = useAppStore()
-const tarea = computed(() => props.id != null && tareaDe(appStore.uploadTasks, props.tipo, props.id))
+const uploads = useUploadStore()
+const tarea = computed(() => props.id != null && uploads.tarea(props.tipo, props.id))
 
 const estado = computed(() => {
   const t = tarea.value
@@ -132,10 +133,10 @@ watch(() => tarea.value && terminada(tarea.value), (si) => { if (si) emit('tarea
 
 // Lo que termino a la vista no vuelve a salir en el panel de subidas, tampoco en las otras pestañas.
 function soltarTarea (id) {
-  const t = id != null && tareaDe(appStore.uploadTasks, props.tipo, id)
+  const t = id != null && uploads.tarea(props.tipo, id)
   if (!t || enCurso(t)) return
-  appStore.removeUploadTask(t.id, t.type)
-  window.enviarProgresoWebSocket?.(t.id, 0, 'dismiss_task', t.code, 0, t.type)
+  uploads.quitar(t.id, t.type)
+  avisarQuitada(t)
 }
 const aLaVista = computed(() => (props.abierto ? props.id : null))
 watch(aLaVista, (_, anterior) => soltarTarea(anterior))

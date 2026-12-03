@@ -4,11 +4,12 @@
 
 <script setup>
 import { onMounted, onBeforeUnmount } from 'vue'
-import { useAppStore } from '@/stores/appStore'
+import { useUploadStore } from '@/stores/uploadStore'
+import { avisarProgreso, cancelarEnServidor } from '@/services/websockets/panelChannel'
 import CertificateDataService from '@/services/certificates/certificateDataService'
 import { mensajeDeError } from '@/utils/errors'
 
-const appStore = useAppStore()
+const uploads = useUploadStore()
 
 const ENVIANDO = 'Enviando Excel al servidor...'
 
@@ -43,9 +44,7 @@ const CONVERSIONES = {
   },
 }
 
-const getTask = (id, tipo) => appStore.uploadTasks.find(
-  t => String(t.id) === String(id) && t.type === tipo
-)
+const getTask = (id, tipo) => uploads.tarea(tipo, id)
 
 // Lo que hace falta para repetir la conversion vive en la tarea: el nativo lo
 // vuelve a leer el servidor, el del navegador viajo una sola vez. La clave del
@@ -53,11 +52,11 @@ const getTask = (id, tipo) => appStore.uploadTasks.find(
 function registrar({ id, code, tipo, native_filename, conversion, certificado }) {
   const propios = { code, native_filename, conversion, certificado, source: native_filename ? 'nativo' : 'manual' }
   if (getTask(id, tipo)) {
-    appStore.updateUploadTask(id, tipo, propios)
+    uploads.actualizar(id, tipo, propios)
     return
   }
   const usuario = JSON.parse(localStorage.getItem('user')) || {}
-  appStore.addUploadTask({
+  uploads.agregar({
     ...propios, id, type: tipo,
     status: 'generating', progress: 0, attempts: 0,
     username: usuario.username || 'unknown',
@@ -69,7 +68,7 @@ async function processSheet(id, tipo, subido = {}) {
   const tarea = getTask(id, tipo)
   if (!tarea) return
 
-  appStore.updateUploadTask(id, tipo, {
+  uploads.actualizar(id, tipo, {
     status: 'generating', progress: 0, step: ENVIANDO, error_msg: '',
   })
 
@@ -77,7 +76,7 @@ async function processSheet(id, tipo, subido = {}) {
   try {
     await conversion.enviar(conversion.cuerpo(tarea, subido))
   } catch (error) {
-    appStore.updateUploadTask(id, tipo, {
+    uploads.actualizar(id, tipo, {
       status: 'error', progress: 0, step: '',
       error_msg: mensajeDeError(error, 'No se pudo subir el archivo.'),
     })
@@ -92,11 +91,9 @@ function handleSheetStart(e) {
 
 function handleSheetCancel(e) {
   const { id, tipo = 'sheet' } = e.detail
-  if (window.cancelarEnServidor) window.cancelarEnServidor('cancel_sheet', id)
+  cancelarEnServidor('cancel_sheet', id)
   const tarea = getTask(id, tipo)
-  if (tarea && window.enviarProgresoWebSocket) {
-    window.enviarProgresoWebSocket(id, 0, 'canceled', tarea.code, 0, tipo)
-  }
+  if (tarea) avisarProgreso(tarea, { status: 'canceled' })
 }
 
 function handleSheetRetry(e) {

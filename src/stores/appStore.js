@@ -1,20 +1,5 @@
 import { defineStore } from 'pinia';
 
-const FIN_DE_SUBIDA = ['success', 'warning'];
-
-// Una tarea que recien termina todavia no fue confirmada por el server: hasta que
-// llegue la fila, es ella la que manda sobre el icono de la tabla.
-// Ver composables/useUploadState.js.
-// `terminadaEn` sirve para saber si una carga de la tabla pudo haberla visto:
-// la que salio antes vuelve sin el resultado y no puede confirmarla.
-function marcarSinConfirmar(cambios, anterior) {
-  const terminaAhora = FIN_DE_SUBIDA.includes(cambios.status)
-    && !FIN_DE_SUBIDA.includes(anterior?.status);
-  return terminaAhora
-    ? { ...cambios, confirmada: false, terminadaEn: Date.now() }
-    : cambios;
-}
-
 export const useAppStore = defineStore('app', {
   state: () => ({
     // null → Vuetify 3 lo abre automáticamente en desktop y lo cierra en mobile
@@ -134,7 +119,6 @@ export const useAppStore = defineStore('app', {
     updateAvailable: false,
     serverVersion: null, // la que reporta el back, se ve en el footer
 
-    uploadTasks: JSON.parse(localStorage.getItem('daicom_uploads')) || [],
     pendingSignaturesCount: 0,
     pendingPaymentsServiceCount: 0,
     pendingInvoicesServiceCount: 0,
@@ -156,43 +140,6 @@ export const useAppStore = defineStore('app', {
       localStorage.setItem('dark', payload);
     },
 
-    addUploadTask(task) {
-      this.uploadTasks.push(marcarSinConfirmar(task, null));
-      this.saveUploads();
-    },
-    updateUploadTask(id, type, updates) {
-      const index = this.uploadTasks.findIndex(
-        t => String(t.id) === String(id) && t.type === type
-      );
-      if (index !== -1) {
-        const anterior = this.uploadTasks[index];
-        this.uploadTasks[index] = { ...anterior, ...marcarSinConfirmar(updates, anterior) };
-        this.saveUploads();
-      }
-    },
-    // La tarea deja de mandar sobre la fila una vez que llego el dato del server.
-    confirmarUploadTask(id, type) {
-      const t = this.uploadTasks.find(
-        x => String(x.id) === String(id) && x.type === type
-      );
-      if (t && !t.confirmada) {
-        t.confirmada = true;
-        this.saveUploads();
-      }
-    },
-    removeUploadTask(id, type) {
-      this.uploadTasks = this.uploadTasks.filter(
-        t => !(String(t.id) === String(id) && t.type === type)
-      );
-      this.saveUploads();
-    },
-    clearUploadTasks() {
-      this.uploadTasks = [];
-      this.saveUploads();
-    },
-    saveUploads() {
-      localStorage.setItem('daicom_uploads', JSON.stringify(this.uploadTasks));
-    },
     setPendingSignaturesCount(count) {
       this.pendingSignaturesCount = count;
     },

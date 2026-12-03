@@ -12,18 +12,11 @@
     </div>
   </v-card-actions>
 
-  <pdf-preview-dialog v-if="vista" :model-value="vista.abierta" :url="vista.url">
+  <pdf-preview-dialog v-if="vista" :model-value="vista.abierta" :url="vista.url" :acciones="enVista"
+                      @accion="hacerEnVista">
     <template #encabezado>
-      <v-icon class="mr-2">mdi-file-eye-outline</v-icon>
+      <v-icon class="ml-2">mdi-file-eye-outline</v-icon>
       <span class="text-subtitle-1 font-weight-bold text-truncate">Vista previa · {{ titulo }}</span>
-    </template>
-    <template #acciones>
-      <v-btn variant="text" class="mr-2 font-weight-bold" prepend-icon="mdi-pencil" :disabled="ocupado"
-             @click="vista.cerrar">Seguir editando</v-btn>
-      <v-btn color="primary" variant="flat" class="font-weight-bold px-4" :prepend-icon="iconoEnVista || icono"
-             :loading="ocupado" @click="emit(accionEnVista ? 'confirmar-en-vista' : 'confirmar')">
-        {{ accionEnVista || accion }}
-      </v-btn>
     </template>
   </pdf-preview-dialog>
 </template>
@@ -31,9 +24,10 @@
 <script setup>
 // El pie de un formulario: cancelar, vista previa y su accion principal, tambien desde la vista previa.
 // `vista` es usePdfPreview en un reactive; sin ella no hay vista previa.
+import { computed } from 'vue'
 import PdfPreviewDialog from '@/components/shared/PdfPreviewDialog.vue'
 
-defineProps({
+const props = defineProps({
   accion: { type: String, required: true },
   icono: { type: String, default: 'mdi-content-save' },
   listo: { type: Boolean, default: false },
@@ -45,4 +39,11 @@ defineProps({
   iconoEnVista: { type: String, default: '' },
 })
 const emit = defineEmits(['cancelar', 'confirmar', 'confirmar-en-vista'])
+
+const enVista = computed(() => [
+  { clave: 'editar', texto: 'Seguir editando', icono: 'mdi-pencil', disabled: props.ocupado },
+  { clave: props.accionEnVista ? 'confirmar-en-vista' : 'confirmar', texto: props.accionEnVista || props.accion,
+    icono: props.iconoEnVista || props.icono, principal: true, cargando: props.ocupado },
+])
+const hacerEnVista = (clave) => (clave === 'editar' ? props.vista.cerrar() : emit(clave))
 </script>

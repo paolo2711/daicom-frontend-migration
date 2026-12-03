@@ -1,48 +1,34 @@
 <template>
-  <pdf-preview-dialog v-model="abierto" :url="url" :error="error">
+  <pdf-preview-dialog v-model="abierto" :url="url" :error="error" :acciones="acciones" @accion="hacer">
     <template #encabezado>
       <v-tooltip location="bottom" text="Cerrar">
         <template v-slot:activator="{ props: tooltipProps }">
           <v-btn v-bind="tooltipProps" icon="mdi-close" variant="text" :disabled="guardando" @click="abierto = false" />
         </template>
       </v-tooltip>
-      <v-tooltip location="bottom" text="Anterior">
-        <template v-slot:activator="{ props: tooltipProps }">
-          <v-btn v-bind="tooltipProps" icon="mdi-chevron-left" variant="text" :disabled="cola.length < 2 || guardando" @click="mover(-1)" />
-        </template>
-      </v-tooltip>
-      <span class="text-body-2 text-no-wrap">{{ indice + 1 }} de {{ cola.length }}</span>
-      <v-tooltip location="bottom" text="Siguiente">
-        <template v-slot:activator="{ props: tooltipProps }">
-          <v-btn v-bind="tooltipProps" icon="mdi-chevron-right" variant="text" :disabled="cola.length < 2 || guardando" class="mr-4" @click="mover(1)" />
-        </template>
-      </v-tooltip>
-      <v-icon class="mr-2 d-none d-md-flex">mdi-file-pdf-box</v-icon>
-      <span class="text-subtitle-1 font-weight-bold mr-4 d-none d-md-flex">Nombre:</span>
-      <v-text-field v-model="nombre" density="compact" variant="outlined" hide-details
-                    prepend-inner-icon="mdi-pencil" suffix=".pdf"
-                    class="font-weight-bold" style="max-width: 43.75rem; width: 100%;"/>
+      <v-text-field v-model="nombre" label="Nombre del archivo" density="compact" variant="outlined" hide-details
+                    suffix=".pdf" class="nombre-del-pdf" />
     </template>
-    <template #acciones>
-      <v-btn variant="text" @click="descartar" class="mr-2 font-weight-bold"
-             :color="isDark ? 'white' : 'grey-darken-3'" :disabled="guardando">
-        <v-icon start>mdi-close</v-icon> Descartar
-      </v-btn>
-
-      <v-btn v-if="tarea && seDescarga(tarea)" color="primary" variant="flat" @click="descargar" class="font-weight-bold px-4">
-        <v-icon start>mdi-download</v-icon> Descargar
-      </v-btn>
-      <v-btn v-else color="success" variant="flat" @click="aprobar" class="font-weight-bold px-4"
-             :loading="guardando">
-        <v-icon start>mdi-check-bold</v-icon> Aprobar y Guardar
-      </v-btn>
+    <template #inicio>
+      <v-tooltip location="top" text="Anterior">
+        <template v-slot:activator="{ props: tooltipProps }">
+          <v-btn v-bind="tooltipProps" icon="mdi-chevron-left" variant="text" density="comfortable" size="small"
+                 :disabled="cola.length < 2 || guardando" @click="mover(-1)" />
+        </template>
+      </v-tooltip>
+      <span class="text-body-2 font-weight-bold">{{ indice + 1 }} de {{ cola.length }}</span>
+      <v-tooltip location="top" text="Siguiente">
+        <template v-slot:activator="{ props: tooltipProps }">
+          <v-btn v-bind="tooltipProps" icon="mdi-chevron-right" variant="text" density="comfortable" size="small"
+                 :disabled="cola.length < 2 || guardando" @click="mover(1)" />
+        </template>
+      </v-tooltip>
     </template>
   </pdf-preview-dialog>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { useTheme } from 'vuetify'
 import { Toast } from '@/plugins/alerts'
 import PdfPreviewDialog from '@/components/shared/PdfPreviewDialog.vue'
 import { useAppStore } from '@/stores/appStore'
@@ -57,8 +43,6 @@ import { seDescarga, yaRevisada } from '@/utils/uploadTasks'
 const appStore = useAppStore()
 const uploads = useUploadStore()
 const { quitar } = useUploadActions()
-const theme = useTheme()
-const isDark = computed(() => theme.global.current.value.dark)
 
 const abierto   = ref(false)
 // { id, type, code, url } de la tarea en el visor.
@@ -112,6 +96,15 @@ watch(() => tareaEnElVisor.value && yaRevisada(tareaEnElVisor.value), (revisada)
   if (revisada && abierto.value && !guardando.value) abierto.value = false
 })
 
+// Lo que se decide en la barra: el PDF suelto se descarga y el de un certificado se aprueba.
+const acciones = computed(() => [
+  { clave: 'descartar', texto: 'Descartar', icono: 'mdi-trash-can-outline', disabled: guardando.value },
+  tarea.value && seDescarga(tarea.value)
+    ? { clave: 'descargar', texto: 'Descargar', icono: 'mdi-download', principal: true }
+    : { clave: 'aprobar', texto: 'Aprobar y guardar', icono: 'mdi-check', principal: true, cargando: guardando.value },
+])
+const hacer = (clave) => ({ descartar, descargar, aprobar })[clave]()
+
 async function descargar() {
   const desde = indice.value
   try {
@@ -162,3 +155,7 @@ async function aprobar() {
 
 defineExpose({ abrirCola })
 </script>
+
+<style scoped>
+.nombre-del-pdf { flex: 0 1 43.75rem; min-width: 0; }
+</style>

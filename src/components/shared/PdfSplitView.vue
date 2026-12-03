@@ -24,17 +24,16 @@
       </v-card>
     </template>
 
-    <pdf-preview-dialog :model-value="Boolean(enVista) && !alLado" :url="enVista ? pdfDe(enVista) : ''">
+    <pdf-preview-dialog :model-value="Boolean(enVista) && !alLado" :url="enVista ? pdfDe(enVista) : ''"
+                        :acciones="ACCIONES_A_PANTALLA_COMPLETA"
+                        @accion="abrirEnOtraPestana">
       <template #encabezado>
-        <v-icon class="ml-4 mr-2">mdi-file-pdf-box</v-icon>
+        <v-tooltip location="bottom" text="Cerrar">
+          <template v-slot:activator="{ props: tooltipProps }">
+            <v-btn v-bind="tooltipProps" icon="mdi-close" variant="text" @click="cerrar" />
+          </template>
+        </v-tooltip>
         <span class="text-subtitle-1 font-weight-bold text-truncate">{{ enVista && tituloDe(enVista) }}</span>
-      </template>
-      <template #acciones>
-        <v-btn variant="text" class="mr-2 font-weight-bold" prepend-icon="mdi-open-in-new"
-               :href="enVista ? pdfDe(enVista) : undefined" target="_blank">
-          {{ OTRA_PESTANA }}
-        </v-btn>
-        <v-btn icon="mdi-close" variant="text" @click="cerrar" />
       </template>
     </pdf-preview-dialog>
   </div>
@@ -73,6 +72,8 @@ const enVista = computed(() => props.items.find(i => i.id === props.modelValue) 
 // Sigue al ancho mientras esta abierto: al lado si entra; si no, el mismo PDF a pantalla completa.
 const alLado = computed(() => Boolean(enVista.value) && mdAndUp.value)
 const cerrar = () => emit('update:modelValue', null)
+const ACCIONES_A_PANTALLA_COMPLETA = [{ clave: 'pestana', texto: OTRA_PESTANA, icono: 'mdi-open-in-new' }]
+const abrirEnOtraPestana = () => window.open(props.pdfDe(enVista.value), '_blank')
 
 // Si la fila deja la lista (otra pagina, un filtro), la vista se cierra y no vuelve sola.
 watch([enVista, alLado], ([fila, lado]) => {

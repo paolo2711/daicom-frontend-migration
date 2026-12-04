@@ -80,8 +80,8 @@ export function useCertificateActions({ abrirLote, abrirFicha, seleccion = null 
       case 'anular':
         return confirmarYLlamar({
           titulo: `¿Anular ${cuales(certs)}?`,
-          texto: solo ? 'Se borran sus datos, su PDF y su publicación en la nube.'
-            : 'Se borran sus datos, sus PDF y su publicación en la nube.',
+          texto: solo ? 'Se borran su PDF y su publicación en la nube.'
+            : 'Se borran sus PDF y su publicación en la nube.',
           boton: 'Sí, anular', llamar: () => CertificateDataService.anular(ids(certs)),
           exito: solo ? 'Certificado anulado' : 'Certificados anulados', fallo: 'No se pudo anular.',
         })
@@ -95,7 +95,9 @@ export function useCertificateActions({ abrirLote, abrirFicha, seleccion = null 
         })
       case 'restaurar':
         return confirmarYLlamar({
-          titulo: `¿Restaurar ${cuales(certs)}?`, texto: solo ? 'Vuelve a borrador.' : 'Vuelven a borrador.', icono: 'info',
+          titulo: `¿Restaurar ${cuales(certs)}?`, icono: 'info',
+          texto: solo ? 'Vuelve a borrador con sus datos; el PDF se genera de nuevo.'
+            : 'Vuelven a borrador con sus datos; los PDF se generan de nuevo.',
           boton: 'Sí, restaurar', llamar: () => CertificateDataService.restaurar(ids(certs)),
           exito: solo ? 'Certificado restaurado' : 'Certificados restaurados', fallo: 'No se pudo restaurar.',
         })

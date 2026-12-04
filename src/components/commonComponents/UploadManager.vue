@@ -6,7 +6,7 @@
               :class="{ raised: appStore.selectionActive, 'junto-al-panel': juntoAlPanel }"
               :style="juntoAlPanel && { zIndex: Math.max(...appStore.capasLaterales) + 1 }">
 
-        <v-toolbar density="compact" flat color="transparent"
+        <v-toolbar height="40" flat color="transparent"
                    class="panel-flotante__encabezado pl-3 pr-4" :class="{ 'cursor-pointer': !juntoAlPanel }"
                    @click="juntoAlPanel || (minimized = !minimized)">
           <v-progress-circular v-if="cuentas.enCurso" indeterminate size="18" width="2" color="primary" class="mr-3"/>
@@ -28,13 +28,13 @@
 
         <v-expand-transition>
           <div v-show="!minimized && !juntoAlPanel" class="lista-subidas">
-            <div class="d-flex flex-column ga-3 pa-3">
+            <div class="d-flex flex-column ga-2 pa-2">
               <section v-for="bloque in uploads.bloques" :key="bloque.grupo">
                 <div class="titulo-bloque d-flex align-center ga-1 pl-4">
-                  <span class="text-caption text-medium-emphasis flex-grow-1">{{ bloque.nombre }}</span>
-                  <v-btn v-if="bloque.cancelables.length" variant="text" color="primary" size="small" class="boton-subidas"
+                  <span class="nombre-bloque text-medium-emphasis flex-grow-1">{{ bloque.nombre }}</span>
+                  <v-btn v-if="bloque.cancelables.length" variant="text" color="accion" size="small" class="boton-subidas"
                          @click="cancelarVarias(bloque.cancelables)">Cancelar</v-btn>
-                  <v-btn v-if="bloque.reintentar" variant="text" color="primary" size="small" class="boton-subidas"
+                  <v-btn v-if="bloque.reintentar" variant="text" color="accion" size="small" class="boton-subidas"
                          @click="reintentarFallidas(bloque.reintentables)">{{ bloque.reintentar }}</v-btn>
                 </div>
                 <v-sheet class="bloque-subidas" :color="fondo">
@@ -128,8 +128,9 @@ const juntoAlPanel = computed(() => appStore.capasLaterales.length > 0)
 .lista-subidas::-webkit-scrollbar-track { background: transparent; }
 
 /* Alto fijo: el titulo no salta cuando aparece o se va su Cancelar. */
-.titulo-bloque { min-height: 1.75rem; }
+.titulo-bloque { min-height: 1.5rem; }
+.nombre-bloque { font-size: 0.8125rem; font-weight: 600; }
 .bloque-subidas { border-radius: 0.75rem; overflow: hidden; flex-shrink: 0; }
-.encabezado-subidas { font-size: 0.875rem; font-weight: 500; }
+.encabezado-subidas { font-size: 0.875rem; font-weight: 600; }
 </style>
 

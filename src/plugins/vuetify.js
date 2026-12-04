@@ -23,7 +23,9 @@ const dark_theme = {
         // El de los paneles que flotan; en los formularios marca la fila elegida y el panel que abre.
         panel: '#2C3849',
         // La marca de lo elegido: 3:1 contra el tono del panel.
-        seleccion: '#6C9BE8'
+        seleccion: '#6C9BE8',
+        // El azul de una accion de texto: la marca no llega a 4.5:1 sobre los planos oscuros.
+        accion: '#8AB4F8'
     }
 }
 
@@ -42,7 +44,8 @@ const light_theme = {
         hoja: '#FFFFFF',
         hoja_de_apoyo: '#F1F4F8',
         panel: '#DCE4F0',
-        seleccion: '#1F4690'
+        seleccion: '#1F4690',
+        accion: '#1F4690'
     }
 }
 

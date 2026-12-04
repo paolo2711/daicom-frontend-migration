@@ -7,23 +7,27 @@
               :style="juntoAlPanel && { zIndex: Math.max(...appStore.capasLaterales) + 1 }">
 
         <v-toolbar height="40" flat color="transparent"
-                   class="panel-flotante__encabezado pl-3 pr-4" :class="{ 'cursor-pointer': !juntoAlPanel }"
+                   class="panel-flotante__encabezado pl-6 pr-4" :class="{ 'cursor-pointer': !juntoAlPanel }"
                    @click="juntoAlPanel || (minimized = !minimized)">
-          <v-progress-circular v-if="cuentas.enCurso" indeterminate size="18" width="2" color="primary" class="mr-3"/>
           <span class="encabezado-subidas text-truncate" role="status">{{ encabezado }}</span>
           <v-spacer/>
-          <template v-if="!juntoAlPanel">
-            <v-tooltip v-if="!minimized && conHechas" location="top" text="Quitar lo que salió bien">
-              <template v-slot:activator="{ props: tooltipProps }">
-                <v-btn v-bind="tooltipProps" icon="mdi-broom" variant="text" size="small" density="comfortable" class="text-medium-emphasis mr-2" @click.stop="quitarHechas()"/>
-              </template>
-            </v-tooltip>
-            <v-tooltip location="top" :text="minimized ? 'Mostrar' : 'Minimizar'">
-              <template v-slot:activator="{ props: tooltipProps }">
-                <v-btn v-bind="tooltipProps" :icon="minimized ? 'mdi-chevron-up' : 'mdi-chevron-down'" variant="text" size="small" density="comfortable" class="text-medium-emphasis" @click.stop="minimized = !minimized"/>
-              </template>
-            </v-tooltip>
-          </template>
+          <div class="d-flex align-center ga-2">
+            <span v-if="cuentas.enCurso" class="caja-del-circulo">
+              <v-progress-circular indeterminate size="18" width="2" color="primary"/>
+            </span>
+            <template v-if="!juntoAlPanel">
+              <v-tooltip v-if="!minimized && conHechas" location="top" text="Quitar lo que salió bien">
+                <template v-slot:activator="{ props: tooltipProps }">
+                  <v-btn v-bind="tooltipProps" icon="mdi-broom" variant="text" size="small" density="comfortable" class="text-medium-emphasis" @click.stop="quitarHechas()"/>
+                </template>
+              </v-tooltip>
+              <v-tooltip location="top" :text="minimized ? 'Mostrar' : 'Minimizar'">
+                <template v-slot:activator="{ props: tooltipProps }">
+                  <v-btn v-bind="tooltipProps" :icon="minimized ? 'mdi-chevron-up' : 'mdi-chevron-down'" variant="text" size="small" density="comfortable" class="text-medium-emphasis" @click.stop="minimized = !minimized"/>
+                </template>
+              </v-tooltip>
+            </template>
+          </div>
         </v-toolbar>
 
         <v-expand-transition>
@@ -132,5 +136,7 @@ const juntoAlPanel = computed(() => appStore.capasLaterales.length > 0)
 .nombre-bloque { font-size: 0.8125rem; font-weight: 600; }
 .bloque-subidas { border-radius: 0.75rem; overflow: hidden; flex-shrink: 0; }
 .encabezado-subidas { font-size: 0.875rem; font-weight: 600; }
+/* El circulo va en la columna de los iconos: el titulo no se corre cuando aparece. */
+.caja-del-circulo { display: inline-flex; justify-content: center; width: 1.75rem; }
 </style>
 

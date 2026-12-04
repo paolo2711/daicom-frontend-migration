@@ -19,6 +19,31 @@
 // Convencion de version: MAYOR.modulo.arreglosGrandes.arreglosChicos
 export const CHANGELOG = [
   {
+    version: '3.11.6.0',
+    fecha: '2026-12-04',
+    nuevo: [
+      'Facturas: al subir de KeyFacil, cada factura se consulta sola en SUNAT, y lo que SUNAT no acepta queda en rojo en el panel de subidas.',
+      'Facturas: una factura subida de KeyFacil se puede eliminar también si está anulada.',
+      'Notas de crédito: al bajar una parte por monto se elige si el importe incluye IGV.',
+    ],
+    cambio: [
+      'Panel de subidas: un bloque por tipo de tarea, más compacto. La firma QR y «Sacar de la nube» van en una sola fila por tanda, con su avance.',
+      'Panel de subidas: lo que salió bien queda en una línea por tipo y se quita con la escobita.',
+      'Panel de subidas: con un panel lateral abierto queda solo su barra de título, al costado.',
+      'Revisar los Excel: «N por revisar» abre la cola. Los botones flotan abajo, sobre el PDF, y al aprobar o descartar se abre el siguiente.',
+      'Vista previa de los formularios y PDF a pantalla completa: la ✕ va arriba y las acciones flotan abajo, sobre el PDF.',
+      'Anular un certificado quita sus documentos pero deja la marca, el modelo y la serie del equipo.',
+      'Subir de KeyFacil: «Agregar PDF» y «Quitar» quedan en el mismo lugar que en el formulario de la orden.',
+    ],
+    arreglo: [
+      'Facturas: las de un mismo día salen por serie y número.',
+      '«Exportar a Excel»: trae solo las facturas del listado, con las anuladas en gris y sin saldo. Lo pagado de más ya no baja lo que falta cobrar.',
+      'Un archivo con un nombre largo ya no se rechaza al subirlo.',
+      'La conversión de un Excel ya no retrocede ni marca 100 % antes de terminar.',
+      'Al cambiar el voucher de un abono, el anterior se borra y el nuevo se nombra como los demás.',
+    ],
+  },
+  {
     version: '3.11.5.0',
     fecha: '2026-12-02',
     nuevo: [

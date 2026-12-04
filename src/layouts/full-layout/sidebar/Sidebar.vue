@@ -152,6 +152,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useTheme } from 'vuetify'
 import { useAppStore } from '@/stores/appStore'
+import { useUploadStore } from '@/stores/uploadStore'
 import { useAuthStore } from '@/stores/authStore'
 import { useNotificationStore } from '@/stores/notificationStore'
 
@@ -233,7 +234,7 @@ const toggleTheme = () => {
 
 // Las subidas son de quien cierra: el siguiente que entre no las ve.
 const logOut = async () => {
-  appStore.clearUploadTasks()
+  useUploadStore().vaciar()
   await authStore.logout()
 }
 

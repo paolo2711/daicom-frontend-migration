@@ -78,7 +78,7 @@ export const ACCIONES = {
       'La fecha cambia solo el día que se ve en el sello; la firma digital lleva el momento real.',
       'Si uno ya está en la nube, se vuelve a firmar y reemplaza al publicado.',
       'Si lo firmaste por fuera, adjunta el PDF firmado en su fila: se publica tal cual.',
-      'El avance de cada firma se ve en el panel de subidas; si una falla, las demás siguen.',
+      'El avance de las firmas se ve en el panel de subidas; si una falla, las demás siguen.',
     ],
 
     preparar: (cert) => ({

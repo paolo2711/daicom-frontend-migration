@@ -1,5 +1,6 @@
 <template>
-  <v-dialog :model-value="abierto" class="panel-lateral" transition="slide-x-reverse-transition" width="26rem"
+  <v-dialog ref="dialogo" :model-value="abierto" class="panel-lateral" transition="slide-x-reverse-transition"
+            width="var(--ancho-panel-lateral)"
             @update:model-value="si => si || emit('cerrar')">
     <v-card class="panel-flotante d-flex flex-column fill-height">
       <v-toolbar density="compact" flat color="transparent" class="panel-flotante__encabezado flex-grow-0 pl-3 pr-0">
@@ -26,12 +27,12 @@
 </template>
 
 <script setup>
-import { computed, onUnmounted, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useTheme } from 'vuetify'
 import { useAppStore } from '@/stores/appStore'
 
 // El panel de subidas en grande, como modal a la derecha (estilos en scss/vuetify/_panel.scss). Mientras esta
-// abierto, el de subidas no se muestra. Las acciones son las de accionesPara (utils/actions.js), por grupo.
+// abierto, el de subidas queda solo en su barra, a la izquierda. Las acciones son las de accionesPara (utils/actions.js), por grupo.
 const props = defineProps({
   abierto: { type: Boolean, default: false },
   titulo: { type: String, default: '' },
@@ -50,15 +51,25 @@ const grupos = computed(() => props.acciones.reduce((lista, a, i) => {
   return lista
 }, []))
 
+// Vuetify le da la capa al abrirlo, y depende de lo que ya estaba abierto (un menu suma 10).
 const appStore = useAppStore()
-let cuenta = false
-function contar (si) {
-  if (si === cuenta) return
-  cuenta = si
-  appStore.panelesLaterales += si ? 1 : -1
+const dialogo = ref(null)
+let capa = null
+function soltarCapa () {
+  if (capa === null) return
+  appStore.capasLaterales.splice(appStore.capasLaterales.indexOf(capa), 1)
+  capa = null
 }
-watch(() => props.abierto, contar, { immediate: true })
-onUnmounted(() => contar(false))
+watch(() => props.abierto, async (si) => {
+  soltarCapa()
+  if (!si) return
+  await nextTick()
+  const overlay = dialogo.value?.contentEl?.parentElement
+  if (!props.abierto || !overlay) return
+  capa = Number(getComputedStyle(overlay).zIndex)
+  appStore.capasLaterales.push(capa)
+}, { immediate: true })
+onUnmounted(soltarCapa)
 </script>
 
 <style scoped>

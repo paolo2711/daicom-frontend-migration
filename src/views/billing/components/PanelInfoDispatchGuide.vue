@@ -10,12 +10,11 @@
 import { computed, ref, watch } from 'vue'
 import { useSwal } from '@/composables/useSwal'
 import BillingDataService from '@/services/billing/billingDataService'
-import { useAppStore } from '@/stores/appStore'
+import { useUploadStore } from '@/stores/uploadStore'
 import { ANULADA, REVISAR, bajaPendienteEnSol } from '@/utils/billing/guias'
 import { preguntarGuia, registrarBajaEnSol, reintentarEnvio } from '@/utils/billing/pendientes'
 import { fechaCorta, fechaHora } from '@/utils/dates'
 import { mensajeDeError } from '@/utils/errors'
-import { tareaDe } from '@/utils/uploadTasks'
 import PanelSunat from './PanelSunat.vue'
 
 // La guia de la fila, o null cerrado. Lee el detalle, que tambien le pregunta a SUNAT, y sigue mientras espera.
@@ -27,7 +26,7 @@ defineProps({
 const emit = defineEmits(['cambiada', 'corregir', 'accion'])
 
 const swal = useSwal()
-const appStore = useAppStore()
+const uploads = useUploadStore()
 const guia = ref(null)
 
 const filas = computed(() => {
@@ -57,7 +56,7 @@ async function leer (id) {
     guia.value = data
     emit('cambiada', data)
   } catch (error) {
-    if (fila.value?.id !== id || tareaDe(appStore.uploadTasks, 'dispatchguide', id)) return
+    if (fila.value?.id !== id || uploads.tarea('dispatchguide', id)) return
     cerrar()
     swal.fire({ icon: 'error', title: 'No se abrió la guía', text: mensajeDeError(error, 'No se pudo leer la guía.') })
   }

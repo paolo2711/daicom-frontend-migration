@@ -1,9 +1,14 @@
 @use "../variables.scss" as *;
 
+/* Dialogos, menus y tooltips se dibujan fuera de .v-application: llevan la misma letra que la pagina. */
 .v-application,
+.v-overlay-container,
 .v-application .text-body-1,
 .v-application .text-body-2,
 .v-application .text-subtitle-1,
+.v-overlay-container .text-body-1,
+.v-overlay-container .text-body-2,
+.v-overlay-container .text-subtitle-1,
 .v-list-item-title {
   font-family: "Poppins", sans-serif !important;
 }

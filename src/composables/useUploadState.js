@@ -1,4 +1,4 @@
-import { useAppStore } from '@/stores/appStore'
+import { useUploadStore } from '@/stores/uploadStore'
 import { TIPOS_DE_FILA, enCurso, esperandoRevision, fallida, terminada } from '@/utils/uploadTasks'
 
 // El icono de la fila sale del dato del server. La tarea lo suple hasta que el
@@ -7,11 +7,9 @@ import { TIPOS_DE_FILA, enCurso, esperandoRevision, fallida, terminada } from '@
 // El corte por `confirmada` hace falta porque la tarea vive en localStorage
 // hasta que la limpian del panel: sin el, le gana a la fila para siempre.
 export function useUploadState() {
-  const appStore = useAppStore()
+  const uploads = useUploadStore()
 
-  const tareaDe = (certId, tipo) => appStore.uploadTasks.find(
-    t => String(t.id) === String(certId) && t.type === tipo
-  )
+  const tareaDe = (certId, tipo) => uploads.tarea(tipo, certId)
 
   const estadoSubida = (certId, tipo) => {
     const tarea = tareaDe(certId, tipo)
@@ -31,7 +29,7 @@ export function useUploadState() {
     TIPOS_DE_FILA.forEach((tipo) => {
       const tarea = tareaDe(certId, tipo)
       if (!tarea || (pedidoEn && tarea.terminadaEn && pedidoEn < tarea.terminadaEn)) return
-      appStore.confirmarUploadTask(certId, tipo)
+      uploads.confirmar(certId, tipo)
     })
   }
 

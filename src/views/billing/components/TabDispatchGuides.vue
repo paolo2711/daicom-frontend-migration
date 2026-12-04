@@ -85,6 +85,7 @@ import { useDateRangeFilter } from '@/composables/useDateRangeFilter'
 import { CLAVES_DEL_PDF, usePdfActions } from '@/composables/usePdfActions'
 import { useEmissionPanel } from '@/composables/useEmissionPanel'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useOpenFromQuery } from '@/composables/useOpenFromQuery'
 import { usePage } from '@/composables/usePage'
 import { useRouteFilters } from '@/composables/useRouteFilters'
 import { useSwal } from '@/composables/useSwal'
@@ -169,6 +170,17 @@ async function abrirFormulario (ordenIds = [], plantilla = null) {
                 text: mensajeDeError(error, 'No se pudieron leer los datos.') })
   }
 }
+
+// Desde el panel de subidas: la guia que SUNAT rechazo, en su panel.
+useOpenFromQuery(async (_, id) => {
+  try {
+    const guia = leerPagina((await BillingDataService.listDispatchGuides({ guia_id: id })).data).filas[0]
+    if (!guia) return swal.fire({ icon: 'info', title: 'No se abrió la guía', text: 'Ya no está en Facturación.' })
+    abierta.value = guia
+  } catch (error) {
+    swal.fire({ icon: 'error', title: 'No se abrió la guía', text: mensajeDeError(error, 'No se pudo leer.') })
+  }
+})
 
 const porAnular = ref(null)
 

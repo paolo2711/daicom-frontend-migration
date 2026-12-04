@@ -1,11 +1,10 @@
 <template>
-  <!-- Píldora flotante de selección múltiple: conteo + desmarcar + acciones.
-       Va a la raíz de la app: dentro de una tabla (los equipos de una orden)
-       quedaría debajo de las filas que siguen, por más z-index que tenga. -->
+  <!-- Barra flotante de selección múltiple: conteo, desmarcar y acciones. Va a la raíz de la app: dentro de una
+       tabla quedaría debajo de las filas que siguen, por más z-index que tenga. -->
   <Teleport to=".v-application">
   <v-slide-y-reverse-transition>
     <v-card v-if="count > 0" class="selection-bar panel-flotante">
-      <div class="d-flex align-center px-3 py-2" style="gap: 6px;">
+      <div class="d-flex align-center pa-2" style="gap: 0.375rem;">
         <v-tooltip location="top" text="Desmarcar todo">
           <template v-slot:activator="{ props }">
             <v-btn v-bind="props" icon="mdi-close" variant="text" density="comfortable" size="small"
@@ -19,25 +18,7 @@
 
         <v-divider vertical class="mx-1 panel-flotante__division" style="height: 24px; align-self: center;" />
 
-        <template v-if="acciones">
-          <v-tooltip v-for="accion in enIconos" :key="accion.clave" location="top" :text="accion.texto">
-            <template v-slot:activator="{ props }">
-              <!-- El span recibe el tooltip: un boton deshabilitado no lo dispara. -->
-              <span v-bind="props">
-                <v-btn :icon="accion.icono" variant="text" density="comfortable" size="small"
-                       :disabled="accion.disabled" @click="emit('accion', accion.clave)" />
-              </span>
-            </template>
-          </v-tooltip>
-
-          <v-menu v-if="enMenu.length" location="top end">
-            <template v-slot:activator="{ props }">
-              <v-btn v-bind="props" icon="mdi-dots-vertical" variant="text" density="comfortable" size="small" />
-            </template>
-            <action-list :acciones="enMenu" @accion="clave => emit('accion', clave)" />
-          </v-menu>
-        </template>
-
+        <action-icons v-if="acciones" :iconos="enIconos" :menu="enMenu" @accion="clave => emit('accion', clave)" />
         <slot v-else />
       </div>
     </v-card>
@@ -47,9 +28,9 @@
 
 <script setup>
 import { computed, watch, onUnmounted } from 'vue'
-import { useDisplay } from 'vuetify'
 import { useAppStore } from '@/stores/appStore'
-import ActionList from '@/components/shared/ActionList.vue'
+import { useIconLimit } from '@/composables/useIconLimit'
+import ActionIcons from '@/components/shared/ActionIcons.vue'
 
 const props = defineProps({
   count: { type: Number, required: true },
@@ -59,15 +40,8 @@ const props = defineProps({
 })
 const emit = defineEmits(['clear', 'accion'])
 
-// Como iconos van las que sirven para varios, menos las del grupo peligro (un
-// toque de mas no tiene que anular nada); el resto, y en pantallas chicas
-// todas, al menu. Por ancho de pantalla y no midiendo la barra: no se mueve
-// mientras se marca.
-const display = useDisplay()
-const maxIconos = computed(() => {
-  if (display.lgAndUp.value) return Infinity
-  return display.mdAndUp.value ? 3 : 0
-})
+// Como iconos van las que sirven para varios, menos las del grupo peligro: un toque de mas no tiene que anular nada.
+const maxIconos = useIconLimit()
 const enIconos = computed(() => (props.acciones || [])
   .filter(a => a.varios && a.grupo !== 'peligro')
   .slice(0, maxIconos.value))

@@ -108,6 +108,6 @@ export const ACCIONES_FACTURA = [
   {
     clave: 'eliminar', grupo: 'peligro', varios: false,
     icono: 'mdi-delete', texto: 'Eliminar factura',
-    visible: ([factura]) => factura.se_edita,
+    visible: ([factura]) => factura.se_elimina,
   },
 ]

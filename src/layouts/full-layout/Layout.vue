@@ -27,6 +27,8 @@ import { onMounted, onUnmounted } from 'vue'
 import axios from 'axios'
 import wsNotificationService from '@/services/websockets/wsNotificationService'
 import { useAppStore } from '@/stores/appStore'
+import { useUploadStore } from '@/stores/uploadStore'
+import { recuperarTareas, usarSocket } from '@/services/websockets/panelChannel'
 
 import Sidebar from './sidebar/Sidebar.vue'
 import Footer from './footer/Footer.vue'
@@ -58,14 +60,8 @@ const cerrarSocket = () => {
 }
 
 const appStore = useAppStore()
+const uploadStore = useUploadStore()
 const statusStore = useStatusStore()
-
-// Lo que el servidor siguio haciendo sin conexion llega como el ultimo aviso
-// de cada tarea (websockets/panel.py): asi ninguna queda colgada en el panel.
-const recuperarTareas = () => {
-  const tareas = appStore.uploadTasks.filter(enElServidor).map(t => ({ tipo: t.type, id: t.id }))
-  if (tareas.length) socket.send(JSON.stringify({ action: 'recuperar_tareas', tareas }))
-}
 
 // La ultima bolsa de avisos que llego (websockets/batching.py): al volver se piden las tablas que cambiaron despues.
 let ultimaBolsa = null
@@ -87,11 +83,12 @@ const conectarWebSocket = () => {
 
   const wsUrl = `${wsProtocol}//${urlObj.host}/ws/notificaciones/${tokenParam}`
   socket = new WebSocket(wsUrl)
+  usarSocket(socket)
 
   // Conexion recuperada -> quitamos el banner y pedimos lo que se perdio.
   socket.onopen = () => {
     statusStore.clear('ws_down')
-    recuperarTareas()
+    recuperarTareas(uploadStore.tareas.filter(enElServidor).map(t => ({ tipo: t.type, id: t.id })))
     recuperarAvisos()
   }
 
@@ -99,25 +96,6 @@ const conectarWebSocket = () => {
     const data = JSON.parse(event.data)
     ultimaBolsa = data.bolsa ?? ultimaBolsa
     wsNotificationService.handle(data, appStore)
-  }
-
-  window.enviarProgresoWebSocket = (certId, progress, status, code, attempts, task_type = 'qr', step = '', error_msg = '', is_cloud_error = false, offline_url = null) => {
-    const user = JSON.parse(localStorage.getItem('user')) || {}
-    if (socket && socket.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify({
-        action: 'broadcast_progress',
-        cert_id: certId, progress, status, code, attempts,
-        username: user.username || 'unknown',
-        task_type, step, error_msg, is_cloud_error, offline_url
-      }))
-    }
-  }
-
-  // El trabajo corre en el servidor, asi que cancelarlo se le avisa a el.
-  window.cancelarEnServidor = (accion, certId) => {
-    if (socket && socket.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify({ action: accion, cert_id: certId }))
-    }
   }
 
   // Conexion perdida -> banner persistente: el usuario sabe que NO le llegaran

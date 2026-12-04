@@ -23,7 +23,7 @@
 import { computed, ref, watch } from 'vue'
 import { useSwal } from '@/composables/useSwal'
 import BillingDataService from '@/services/billing/billingDataService'
-import { useAppStore } from '@/stores/appStore'
+import { useUploadStore } from '@/stores/uploadStore'
 import { ORIGEN } from '@/utils/billing/facturas'
 import { preguntarFactura, reintentarFactura, reintentarNota, validarSubida } from '@/utils/billing/pendientes'
 import {
@@ -34,7 +34,7 @@ import { fechaCorta, fechaHora } from '@/utils/dates'
 import { mensajeDeError } from '@/utils/errors'
 import { monto } from '@/utils/money'
 import { abrirEnOtraPestana } from '@/utils/pdf'
-import { tareaDe } from '@/utils/uploadTasks'
+import { enCurso } from '@/utils/uploadTasks'
 import PanelSunat from './PanelSunat.vue'
 
 // La factura de la fila, o null cerrado. Lee el detalle con el QR.
@@ -46,7 +46,7 @@ defineProps({
 const emit = defineEmits(['cambiada', 'corregir', 'accion'])
 
 const swal = useSwal()
-const appStore = useAppStore()
+const uploads = useUploadStore()
 const factura = ref(null)
 
 const filas = computed(() => {
@@ -118,7 +118,7 @@ async function leer (id) {
     if (factura.value && factura.value.estado_sunat !== data.estado_sunat) emit('cambiada', data)
     factura.value = data
   } catch (error) {
-    if (fila.value?.id !== id || tareaDe(appStore.uploadTasks, 'invoice', id)) return
+    if (fila.value?.id !== id || uploads.tarea('invoice', id)) return
     cerrar()
     swal.fire({ icon: 'error', title: 'No se abrió la factura', text: mensajeDeError(error, 'No se pudo leer la factura.') })
   }
@@ -127,6 +127,15 @@ async function leer (id) {
 watch(() => fila.value?.id, (id) => {
   factura.value = null
   if (id) leer(id)
+})
+
+// La consulta a SUNAT de la subida que termina con el panel abierto: se lee lo que dijo.
+const consultando = computed(() => {
+  const tarea = fila.value && uploads.tarea('consulta', fila.value.id)
+  return Boolean(tarea && enCurso(tarea))
+})
+watch(() => [fila.value?.id, consultando.value], ([id, sigue], [antes, seguia]) => {
+  if (id === antes && seguia && !sigue) leer(id)
 })
 
 function cerrar () {

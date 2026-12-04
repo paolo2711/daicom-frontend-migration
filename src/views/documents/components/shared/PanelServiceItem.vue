@@ -52,7 +52,7 @@ import ItemActions from '@/components/shared/ItemActions.vue'
 import SegmentedField from '@/components/shared/SegmentedField.vue'
 import { LIMITES, preciosDelCatalogo } from '@/utils/documents/quoteDefaults'
 import { CAMPO } from '@/utils/fields'
-import { importe, simboloDe } from '@/utils/money'
+import { IGV, importe, simboloDe } from '@/utils/money'
 import CatalogDescriptionField from './CatalogDescriptionField.vue'
 
 const props = defineProps({
@@ -68,7 +68,6 @@ const props = defineProps({
 })
 const emit = defineEmits(['cerrar', 'otro-igual', 'borrar'])
 
-const IGV = [{ valor: false, texto: 'Más IGV' }, { valor: true, texto: 'Incluye IGV' }]
 const opcionesDeAcreditacion = computed(() => [
   { title: 'Sin acreditación', value: '' },
   ...props.acreditaciones.map(a => ({ title: `${a.codigo} · ${a.organismo} N.° ${a.numero}`, value: a.codigo })),

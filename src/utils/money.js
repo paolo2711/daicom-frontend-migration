@@ -3,6 +3,9 @@ const SIMBOLOS = { PEN: 'S/', USD: '$' }
 // Para elegirla en un formulario o filtrar por ella.
 export const MONEDAS = [{ title: 'Soles (S/)', value: 'PEN' }, { title: 'Dólares ($)', value: 'USD' }]
 
+// Si el precio de un item ya trae el IGV o se le suma.
+export const IGV = [{ valor: false, texto: 'Más IGV' }, { valor: true, texto: 'Incluye IGV' }]
+
 export const simboloDe = (moneda) => SIMBOLOS[moneda] || 'S/'
 
 export const nombreDe = (moneda) => (MONEDAS.find(m => m.value === moneda) || MONEDAS[0]).title

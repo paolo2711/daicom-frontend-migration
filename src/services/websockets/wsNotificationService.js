@@ -12,6 +12,6 @@ export default {
     if (handleSystem(data, appStore, currentUser)) return
     if (handleNotification(data, appStore, currentUser)) return
     if (handleReload(data, appStore)) return
-    if (handleUpload(data, appStore)) return
+    if (handleUpload(data)) return
   },
 }

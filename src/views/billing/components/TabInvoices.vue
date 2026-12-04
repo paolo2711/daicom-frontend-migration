@@ -157,6 +157,7 @@ import { useDateRangeFilter } from '@/composables/useDateRangeFilter'
 import { CLAVES_DEL_PDF, usePdfActions } from '@/composables/usePdfActions'
 import { useEmissionPanel } from '@/composables/useEmissionPanel'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useOpenFromQuery } from '@/composables/useOpenFromQuery'
 import { usePage } from '@/composables/usePage'
 import { useRouteFilters } from '@/composables/useRouteFilters'
 import { useSwal } from '@/composables/useSwal'
@@ -292,6 +293,20 @@ const filasDeNota = computed(() => notaAbierta.value ? [
 const accionesDeNota = computed(() => notaAbierta.value?.pdf_url
   ? [{ clave: 'pdf', grupo: 'ver', texto: OTRA_PESTANA, icono: 'mdi-open-in-new' }] : [])
 const accionDeNota = (clave) => clave === 'corregir' ? corregirNota() : abrirEnOtraPestana(notaAbierta.value.pdf_url)
+
+// Desde el panel de subidas: la factura o la nota que SUNAT rechazo, en su panel.
+useOpenFromQuery(async (tipo, id) => {
+  try {
+    const filtro = tipo === 'creditnote' ? { nota_id: id } : { invoice_id: id }
+    const fila = leerPagina((await BillingDataService.listInvoices(filtro)).data).filas[0]
+    if (!fila) return swal.fire({ icon: 'info', title: 'No se abrió', text: 'Ya no está en Facturación.' })
+    const factura = InvoiceMappers.getMap(fila)
+    if (tipo === 'creditnote') notaAbierta.value = factura.notas.find(n => n.id === id)
+    else abierta.value = factura
+  } catch (error) {
+    swal.fire({ icon: 'error', title: 'No se abrió', text: mensajeDeError(error, 'No se pudo leer.') })
+  }
+})
 async function abrirNota (factura) {
   try {
     nota.value.open((await BillingDataService.newCreditNote(factura.id)).data)

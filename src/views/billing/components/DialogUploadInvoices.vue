@@ -17,8 +17,7 @@
                   <span class="mr-auto">
                     PDF <span class="text-medium-emphasis font-weight-regular">({{ filas.length }})</span>
                   </span>
-                  <v-btn v-if="filas.length && !editando" variant="tonal" class="font-weight-bold" prepend-icon="mdi-plus"
-                         @click="selector.click()">Agregar PDF</v-btn>
+                  <add-new-button v-if="filas.length && !editando" texto="Agregar PDF" @click="selector.click()" />
                 </div>
                 <div class="d-flex flex-column ga-2 px-3 pb-3">
                   <div v-for="fila in filas" :key="fila.clave" class="fila-que-abre" :class="{ abierta: fila === elegida }"
@@ -38,17 +37,7 @@
               </template>
 
               <template #lista>
-                <template v-if="elegida">
-                  <div class="titulo-de-hoja titulo-principal ga-2 py-2">
-                    <v-icon color="error">mdi-file-pdf-box</v-icon>
-                    <span class="text-truncate mr-auto" style="min-width: 0;" :title="elegida.nombre">{{ elegida.nombre }}</span>
-                    <v-btn variant="tonal" class="font-weight-bold" prepend-icon="mdi-open-in-new" :disabled="!elegida.url"
-                           @click="abrirEnOtraPestana(elegida.url)">{{ OTRA_PESTANA }}</v-btn>
-                    <v-btn v-if="!editando" variant="text" color="error" class="font-weight-bold" prepend-icon="mdi-close"
-                           @click="quitar(elegida)">Quitar</v-btn>
-                  </div>
-                  <pdf-preview :url="elegida.url" :titulo="elegida.nombre" al-ancho class="flex-grow-1 mx-3 mb-3" />
-                </template>
+                <pdf-preview v-if="elegida" :url="elegida.url" :titulo="elegida.nombre" al-ancho class="flex-grow-1" />
                 <div v-else class="zona-de-archivos rounded-lg ma-3 flex-grow-1 d-flex flex-column align-center
                      justify-center ga-2 text-medium-emphasis text-center pa-4">
                   <v-icon size="56">mdi-file-pdf-box</v-icon>
@@ -140,6 +129,10 @@
                       <b>{{ textoDeDetraccion }}</b>
                     </div>
                   </section>
+
+                  <template v-if="!editando" #pie>
+                    <item-actions @quitar="quitar(elegida)" />
+                  </template>
                 </detail-panel>
               </template>
 
@@ -170,6 +163,7 @@
 // Subir uno o varios PDF de KeyFacil, o editar una factura subida: cada PDF se lee solo y se corrige al lado del PDF.
 import { computed, reactive, ref, watch } from 'vue'
 import Swal from 'sweetalert2'
+import AddNewButton from '@/components/commonComponents/AddNewButton.vue'
 import BaseModalHeader from '@/components/commonComponents/BaseModalHeader.vue'
 import DatePicker from '@/components/commonComponents/DatePicker.vue'
 import PdfDropZone from '@/components/commonComponents/PdfDropZone.vue'
@@ -178,6 +172,7 @@ import ClientSelect from '@/components/shared/ClientSelect.vue'
 import DetailEmpty from '@/components/shared/DetailEmpty.vue'
 import DetailPanel from '@/components/shared/DetailPanel.vue'
 import FormFooter from '@/components/shared/FormFooter.vue'
+import ItemActions from '@/components/shared/ItemActions.vue'
 import PdfPreview from '@/components/shared/PdfPreview.vue'
 import SegmentedField from '@/components/shared/SegmentedField.vue'
 import WorkspaceLayout from '@/components/shared/WorkspaceLayout.vue'
@@ -193,7 +188,7 @@ import { avisarHecho } from '@/utils/documents/avisos'
 import { mensajeDeError } from '@/utils/errors'
 import { CAMPO } from '@/utils/fields'
 import { MONEDAS, monto, simboloDe } from '@/utils/money'
-import { OTRA_PESTANA, abrirEnOtraPestana, avisarSoloPdf } from '@/utils/pdf'
+import { avisarSoloPdf } from '@/utils/pdf'
 
 const props = defineProps({
   orders: { type: Array, default: () => [] },  // desde una orden: su cliente va fijo

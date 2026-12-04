@@ -34,7 +34,7 @@ function processUploadProgress(data, uploads) {
   if (!existing && data.code) {
     uploads.agregar({
       id: data.cert_id, code: data.code, status: data.status,
-      progress: data.progress, attempts: data.attempts, username: data.username,
+      progress: data.progress, username: data.username,
       type: taskType,
     })
   } else if (existing) {
@@ -52,7 +52,6 @@ function processUploadProgress(data, uploads) {
     uploads.actualizar(data.cert_id, taskType, {
       progress: data.progress,
       status: data.status,
-      attempts: data.attempts,
       step: data.step,
       error_msg: data.error_msg,
       // El eco del progreso que manda el front viene sin link: no borra el que ya hay.

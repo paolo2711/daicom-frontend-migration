@@ -1,7 +1,7 @@
 // Vocabulario del panel de subidas. Lo leen la fila del listado y el panel: un
 // estado nuevo se suma al grupo que le toca y los dos lo entienden.
 
-const EN_CURSO  = ['generating', 'uploading', 'publishing', 'retrying', 'saving', 'cancelling', 'removing']
+const EN_CURSO  = ['generating', 'uploading', 'publishing', 'saving', 'cancelling', 'removing']
 const FALLIDA   = ['error', 'cloud_error']
 const TERMINADA = ['success', 'warning', 'saved']
 // Las que corto el usuario: quedan a la vista hasta que las limpie.
@@ -14,7 +14,7 @@ const SIN_VUELTA = ['saving', 'publishing', 'cancelling', 'removing']
 
 const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
 const TEXTOS_CONVERSION = { generating: 'Convirtiendo el Excel', canceled: 'Cancelado por usuario.', discarded: 'Descartado.' }
-const LOTE_CONVERSION = { corriendo: 'Convirtiendo', listas: (n) => cuantos(n, 'convertido', 'convertidos') }
+const LOTE_CONVERSION = { corriendo: 'Convirtiendo' }
 const COMPROBANTE = { grupo: 'comprobante', soloSiFalla: true, noSeCancela: true }
 
 // Un tipo de tarea nuevo es una entrada aqui. Cada clave se explica junto a la funcion que la lee.
@@ -33,7 +33,6 @@ const TIPOS = {
       generating: 'Iniciando proceso...',
       uploading: 'Enviando a la red...',
       publishing: 'Publicando...',
-      retrying: (t) => `Reintentando (${t.attempts || 0}/3)...`,
       success: '¡Completado!',
       canceled: 'Cancelado por usuario.',
       cancelling: 'Cancelando...',
@@ -90,8 +89,8 @@ const esComprobante = (tarea) => tipoDe(tarea).grupo === 'comprobante'
 
 // Los tipos con `lote` corren en tandas: una barra por tanda y una linea para lo hecho.
 const loteDe = (tarea) => tipoDe(tarea).lote || null
-// Lo que la tanda ya termino, salga como salga despues.
-const listasDe = (corrida) => corrida.filter((t) => !enTanda(t) && !fallida(t)).length
+// Lo que la tanda ya proceso, salga bien o mal: lo que fallo ya paso y baja en su fila.
+const procesadasDe = (corrida) => corrida.filter((t) => !enTanda(t)).length
 // Lo que se mira en su pestaña entra solo si fallo. Lo cancelado o descartado lo decidio el usuario: sale.
 export const enElPanel = (tarea) => !tarea.oculta && !detenida(tarea) && (!tipoDe(tarea).soloSiFalla || fallida(tarea))
 
@@ -147,11 +146,11 @@ export const hechasFueraDeCorrida = (tareas, tipo) => {
 
 export const textoDeHechas = (tipo, n) => TIPOS[tipo]?.hechas?.(n) || ''
 
-// El titulo de la barra de una tanda: «3 de 15 convertidos».
-export const textoDeCorrida = (tipo, corrida) => {
-  const lote = loteDe({ type: tipo })
-  return `${listasDe(corrida)} de ${(lote.listas || TIPOS[tipo].hechas)(corrida.length)}`
-}
+// El titulo de la barra de una tanda y su avance cuentan lo mismo: «Firmando 3 de 40».
+export const textoDeCorrida = (tipo, corrida) =>
+  `${loteDe({ type: tipo }).corriendo} ${procesadasDe(corrida)} de ${corrida.length}`
+export const avanceDeCorrida = (corrida) =>
+  corrida.reduce((suma, t) => suma + (enTanda(t) ? t.progress || 0 : 100), 0) / corrida.length
 
 // Los bloques con algo que mostrar, en su orden. Dentro, de lo que mas te pide a lo que menos: corre, por revisar, fallo, hecho.
 export function bloquesDe(tareas) {
@@ -192,8 +191,6 @@ export function encabezadoDe(tareas) {
   if (c.porRevisar) return `${c.porRevisar} por revisar`
   const corriendo = tareas.find(enTanda)
   if (!corriendo) return 'Todo listo'
-  const lote = loteDe(corriendo)
-  if (!lote) return `${c.enCurso} en proceso`
-  const corrida = corridaDe(tareas, corriendo.type)
-  return `${lote.corriendo} ${listasDe(corrida)} de ${corrida.length}`
+  if (!loteDe(corriendo)) return `${c.enCurso} en proceso`
+  return textoDeCorrida(corriendo.type, corridaDe(tareas, corriendo.type))
 }

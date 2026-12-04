@@ -58,7 +58,7 @@ function registrar({ id, code, tipo, native_filename, conversion, certificado })
   const usuario = JSON.parse(localStorage.getItem('user')) || {}
   uploads.agregar({
     ...propios, id, type: tipo,
-    status: 'generating', progress: 0, attempts: 0,
+    status: 'generating', progress: 0,
     username: usuario.username || 'unknown',
     step: ENVIANDO, error_msg: '',
   })

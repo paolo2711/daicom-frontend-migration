@@ -11,11 +11,11 @@ const enviar = (mensaje) => {
 const usuario = () => (JSON.parse(localStorage.getItem('user')) || {}).username || 'unknown'
 
 // Cuenta a las otras pestañas del usuario como va una tarea que corre en esta.
-export function avisarProgreso(tarea, { progress = 0, status, attempts = 0, step = '', error_msg = '', is_cloud_error = false, offline_url = null }) {
+export function avisarProgreso(tarea, { progress = 0, status, step = '', error_msg = '', is_cloud_error = false, offline_url = null }) {
   enviar({
     action: 'broadcast_progress',
     cert_id: tarea.id, code: tarea.code, task_type: tarea.type, username: usuario(),
-    progress, status, attempts, step, error_msg, is_cloud_error, offline_url,
+    progress, status, step, error_msg, is_cloud_error, offline_url,
   })
 }
 

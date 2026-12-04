@@ -12,7 +12,7 @@ import { mensajeDeError } from '@/utils/errors'
 const uploads = useUploadStore()
 
 // Como queda una tarea recien pedida, tambien al reintentarla.
-const EN_COLA = { status: 'generating', progress: 5, attempts: 0, step: '', error_msg: '', is_cloud_error: false, offline_url: null }
+const EN_COLA = { status: 'generating', progress: 5, step: '', error_msg: '', is_cloud_error: false, offline_url: null }
 
 const getTask = (certId) => uploads.tarea('qr', certId)
 
@@ -72,13 +72,13 @@ function handleManualPdfStart(e) {
   const exists = getTask(certificate.id)
   if (exists) {
     uploads.actualizar(certificate.id, 'qr', {
-      status: 'uploading', progress: 50, attempts: 0,
+      status: 'uploading', progress: 50,
       username, source: 'manual', step: 'Subiendo PDF rescatado a la nube...'
     })
   } else {
     uploads.agregar({
       id: certificate.id, code: certificate.numero,
-      status: 'uploading', progress: 50, attempts: 0,
+      status: 'uploading', progress: 50,
       username, type: 'qr', source: 'manual', step: 'Subiendo PDF rescatado a la nube...'
     })
   }

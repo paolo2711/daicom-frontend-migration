@@ -1,15 +1,15 @@
 // Novedades que se muestran en Inicio. La primera entrada es la mas nueva.
 //
 // Una entrada por despliegue, arriba, con su numero exacto. No se renombra ni
-// se toca una entrada vieja: Novedades.vue agrupa por los tres primeros
+// se toca una entrada vieja: utils/changelog.js agrupa por los tres primeros
 // segmentos, asi que 3.7.1.0 a 3.7.1.5 se ven como un bloque, rotulado con la
 // mas nueva del grupo (v3.7.1.5).
 //
 // Tres secciones, en este orden:
 //
 //   nuevo    algo que antes no se podia hacer
-//   cambio   algo que ya existia y ahora funciona o se ve distinto
-//   arreglo  algo que estaba mal
+//   cambio   algo que ya estaba en la version anterior y ahora funciona o se ve distinto
+//   arreglo  algo que estaba mal en la version anterior
 //
 // La que no tiene items se omite. Una oracion por renglon, sin ejemplos: el
 // detalle tecnico va a _docs/cambios.md.
@@ -18,6 +18,32 @@
 //
 // Convencion de version: MAYOR.modulo.arreglosGrandes.arreglosChicos
 export const CHANGELOG = [
+  {
+    version: '3.11.5.0',
+    fecha: '2026-12-02',
+    nuevo: [
+      'Facturas: «Exportar a Excel» baja las facturas de un mes con lo abonado y el saldo de cada una.',
+      'Guías, Facturas y Documentos: «Imprimir» manda el PDF a la impresora sin descargarlo.',
+      'Facturas: una factura subida de KeyFacil se puede anular con su motivo, y su estado en SUNAT se consulta desde «Ver información».',
+      'Facturas: el filtro «Origen» muestra solo las emitidas en la plataforma o solo las subidas de KeyFacil.',
+      'Abonos: la autodetracción, la que deposita DAICOM cuando el cliente pagó el total, se registra aparte y no suma a lo cobrado.',
+      'La plataforma también abre en https://app.daicomperu.com.',
+    ],
+    cambio: [
+      'Subir de KeyFacil: una sola pantalla para uno o varios PDF, que lee del PDF el cliente, la moneda, el tipo de cambio y la detracción.',
+      'Los números de factura, guía y nota se muestran sin los ceros de relleno.',
+      'Facturas: el filtro «Órdenes de» suma «Sin orden», y cada factura cae en una sola opción.',
+      'Facturas: debajo de cada dato queda solo lo que se sale de lo normal.',
+      'Abonos: la cuenta a la izquierda y el formulario a la derecha, que no se mueve. La forma de pago que no se puede elegir dice por qué.',
+      'Órdenes: el menú dice «Generar ingreso» si la orden no tiene y «Imprimir» si lo tiene.',
+      'Inicio: debajo de las Novedades dice cuántas más hay.',
+    ],
+    arreglo: [
+      'Una ventana que no entra en la pantalla ya deja bajar hasta sus botones.',
+      'Una factura ya no se puede subir dos veces escribiendo su número con ceros y sin ceros.',
+      'Abonos: «Detracción» ya no se puede elegir en una factura que no lleva detracción.',
+    ],
+  },
   {
     version: '3.11.4.1',
     fecha: '2026-11-30',

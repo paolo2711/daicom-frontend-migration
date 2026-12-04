@@ -60,6 +60,7 @@ export default {
       se_anula_en_la_app: element.se_anula_en_la_app || false,
       se_puede_anular: element.se_puede_anular || false,
       se_edita: element.se_edita || false,
+      se_elimina: element.se_elimina || false,
       baja_en_proceso: element.baja_en_proceso || false,
       reintentar_hasta: element.reintentar_hasta || null,
       // Sus notas de credito y lo que bajaron.

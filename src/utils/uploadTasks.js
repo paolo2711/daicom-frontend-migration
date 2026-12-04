@@ -15,7 +15,7 @@ const SIN_VUELTA = ['saving', 'publishing', 'cancelling', 'removing']
 const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
 const TEXTOS_CONVERSION = { generating: 'Convirtiendo el Excel', canceled: 'Cancelado por usuario.', discarded: 'Descartado.' }
 const LOTE_CONVERSION = { corriendo: 'Convirtiendo', listas: (n) => cuantos(n, 'convertido', 'convertidos') }
-const COMPROBANTE = { grupo: 'comprobante', soloSiFalla: true }
+const COMPROBANTE = { grupo: 'comprobante', soloSiFalla: true, noSeCancela: true }
 
 // Un tipo de tarea nuevo es una entrada aqui. Cada clave se explica junto a la funcion que la lee.
 const TIPOS = {
@@ -47,6 +47,11 @@ const TIPOS = {
   invoice: { ...COMPROBANTE, abreEn: 'billing-invoices' },
   dispatchguide: { ...COMPROBANTE, abreEn: 'billing-dispatch-guides' },
   creditnote: { ...COMPROBANTE, abreEn: 'billing-invoices' },
+  consulta: {
+    grupo: 'comprobante', abreEn: 'billing-invoices', abreComo: 'invoice', lote: { corriendo: 'Consultando' },
+    hechas: (n) => `${cuantos(n, 'consultada', 'consultadas')} en SUNAT`,
+    textos: { generating: 'Consultando en SUNAT', cancelling: 'Cancelando...' },
+  },
 }
 
 // Un bloque del panel por grupo, siempre en este orden: un bloque no se mueve cuando vas a tocarlo.
@@ -80,7 +85,7 @@ export const esConversion = (tarea) => tipoDe(tarea).grupo === 'conversion'
 export const refrescaSuFila = (tarea) => !!tipoDe(tarea).refrescaSuFila
 // El PDF no pertenece a ningun certificado: se lleva y listo.
 export const seDescarga = (tarea) => !!tipoDe(tarea).seDescarga
-// Facturas, guias y notas enviadas a SUNAT: se miran en su pestaña, y la rechazada se corrige alla, no se reintenta.
+// Lo de Facturacion se mira en su pestaña: lo que falla se corrige o se consulta alla, no se reintenta.
 const esComprobante = (tarea) => tipoDe(tarea).grupo === 'comprobante'
 
 // Los tipos con `lote` corren en tandas: una barra por tanda y una linea para lo hecho.
@@ -90,7 +95,8 @@ const listasDe = (corrida) => corrida.filter((t) => !enTanda(t) && !fallida(t)).
 // Lo que se mira en su pestaña entra solo si fallo. Lo cancelado o descartado lo decidio el usuario: sale.
 export const enElPanel = (tarea) => !tarea.oculta && !detenida(tarea) && (!tipoDe(tarea).soloSiFalla || fallida(tarea))
 
-const cancelable = (tarea) => enCurso(tarea) && !SIN_VUELTA.includes(tarea.status) && !esComprobante(tarea)
+// El envio a SUNAT no se frena: la factura ya tiene su numero.
+const cancelable = (tarea) => enCurso(tarea) && !SIN_VUELTA.includes(tarea.status) && !tipoDe(tarea).noSeCancela
 
 // Una conversion en 'success' tiene el PDF hecho y todavia sin guardar: lo que
 // sigue no es cerrarla, es que alguien lo revise.
@@ -105,11 +111,14 @@ export const yaRevisada = (tarea) => ['saved', 'discarded'].includes(tarea.statu
 // Un archivo subido del navegador no se puede repetir: solo viajo una vez.
 export const reintentable = (tarea) => fallida(tarea) && tarea.source !== 'manual' && !esComprobante(tarea)
 
-// Donde se corrige: su pestaña de Facturacion, que lo abre en su panel (useOpenFromQuery).
+// Donde se corrige: su pestaña de Facturacion, que lo abre en su panel (useOpenFromQuery). La consulta abre su factura.
 export const rutaDe = (tarea) => {
-  const pestana = tipoDe(tarea).abreEn
-  return pestana ? { name: pestana, query: { abrir: `${tarea.type}-${tarea.id}` } } : null
+  const { abreEn, abreComo = tarea.type } = tipoDe(tarea)
+  return abreEn ? { name: abreEn, query: { abrir: `${abreComo}-${tarea.id}` } } : null
 }
+
+// Las tareas que se resuelven en el panel de un comprobante: la suya y las que se abren como el.
+export const tiposQueAbre = (tipo) => Object.keys(TIPOS).filter((t) => t === tipo || TIPOS[t].abreComo === tipo)
 
 export function textoDe(tarea) {
   if (fallida(tarea)) return tarea.error_msg || 'Error de conexión / servidor'

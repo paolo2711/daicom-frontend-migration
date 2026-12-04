@@ -1,6 +1,6 @@
 import { useUploadStore } from '@/stores/uploadStore'
 import CertificateDataService from '@/services/certificates/certificateDataService'
-import { avisarHechasQuitadas, avisarQuitada } from '@/services/websockets/panelChannel'
+import { avisarHechasQuitadas, avisarQuitada, cancelarEnServidor } from '@/services/websockets/panelChannel'
 import { mensajeDeError } from '@/utils/errors'
 import { reintentable } from '@/utils/uploadTasks'
 
@@ -44,6 +44,13 @@ export function useUploadActions() {
         CertificateDataService.eliminarDeLaNube([t.id]).catch((error) => {
           uploads.actualizar(t.id, t.type, { status: 'error', error_msg: mensajeDeError(error, 'No se pudo eliminar de la nube.') })
         })
+      },
+    },
+    // La que ya pregunto termina con lo que dijo SUNAT; las que esperan vuelven canceladas del servidor.
+    consulta: {
+      cancelar: (t) => {
+        cancelarEnServidor('cancel_consulta', t.id)
+        uploads.actualizar(t.id, t.type, { status: 'cancelling' })
       },
     },
   }

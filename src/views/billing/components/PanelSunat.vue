@@ -48,7 +48,7 @@ import { computed, onBeforeUnmount, watch } from 'vue'
 import FloatingSidePanel from '@/components/shared/FloatingSidePanel.vue'
 import { useUploadStore } from '@/stores/uploadStore'
 import { ENVIADA, ESTADOS, POR_ENVIAR, RECHAZADA, REVISAR, avisoDelPlazo, fueraDePlazo, loQueDijo } from '@/utils/billing/sunat'
-import { conAviso, enCurso, fallida, terminada } from '@/utils/uploadTasks'
+import { conAviso, enCurso, fallida, terminada, tiposQueAbre } from '@/utils/uploadTasks'
 import { avisarQuitada } from '@/services/websockets/panelChannel'
 
 // Un comprobante en el panel lateral: Ver informacion y lo recien emitido. Si tiene una tarea de envio, su
@@ -133,10 +133,12 @@ watch(() => tarea.value && terminada(tarea.value), (si) => { if (si) emit('tarea
 
 // Lo que termino a la vista no vuelve a salir en el panel de subidas, tampoco en las otras pestañas.
 function soltarTarea (id) {
-  const t = id != null && uploads.tarea(props.tipo, id)
-  if (!t || enCurso(t)) return
-  uploads.quitar(t.id, t.type)
-  avisarQuitada(t)
+  if (id == null) return
+  for (const t of tiposQueAbre(props.tipo).map(tipo => uploads.tarea(tipo, id))) {
+    if (!t || enCurso(t)) continue
+    uploads.quitar(t.id, t.type)
+    avisarQuitada(t)
+  }
 }
 const aLaVista = computed(() => (props.abierto ? props.id : null))
 watch(aLaVista, (_, anterior) => soltarTarea(anterior))

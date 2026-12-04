@@ -34,6 +34,7 @@ import { fechaCorta, fechaHora } from '@/utils/dates'
 import { mensajeDeError } from '@/utils/errors'
 import { monto } from '@/utils/money'
 import { abrirEnOtraPestana } from '@/utils/pdf'
+import { enCurso } from '@/utils/uploadTasks'
 import PanelSunat from './PanelSunat.vue'
 
 // La factura de la fila, o null cerrado. Lee el detalle con el QR.
@@ -126,6 +127,15 @@ async function leer (id) {
 watch(() => fila.value?.id, (id) => {
   factura.value = null
   if (id) leer(id)
+})
+
+// La consulta a SUNAT de la subida que termina con el panel abierto: se lee lo que dijo.
+const consultando = computed(() => {
+  const tarea = fila.value && uploads.tarea('consulta', fila.value.id)
+  return Boolean(tarea && enCurso(tarea))
+})
+watch(() => [fila.value?.id, consultando.value], ([id, sigue], [antes, seguia]) => {
+  if (id === antes && seguia && !sigue) leer(id)
 })
 
 function cerrar () {

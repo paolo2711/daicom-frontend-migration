@@ -115,7 +115,7 @@
         </div>
       </v-card-text>
 
-      <form-footer accion="Emitir guía" icono="mdi-send" :listo="sePuedeEmitir" :ocupado="emitiendo"
+      <form-footer accion="Emitir guía" icono="mdi-file-send" :listo="sePuedeEmitir" :ocupado="emitiendo"
                    :vista="vista" titulo="Guía de remisión" @cancelar="salir" @confirmar="emitir" />
     </v-card>
   </v-dialog>

@@ -26,13 +26,8 @@
 
     <pdf-preview-dialog :model-value="Boolean(enVista) && !alLado" :url="enVista ? pdfDe(enVista) : ''"
                         :acciones="ACCIONES_A_PANTALLA_COMPLETA"
-                        @accion="abrirEnOtraPestana">
+                        @accion="abrirEnOtraPestana" @cerrar="cerrar">
       <template #encabezado>
-        <v-tooltip location="bottom" text="Cerrar">
-          <template v-slot:activator="{ props: tooltipProps }">
-            <v-btn v-bind="tooltipProps" icon="mdi-close" variant="text" @click="cerrar" />
-          </template>
-        </v-tooltip>
         <span class="text-subtitle-1 font-weight-bold text-truncate">{{ enVista && tituloDe(enVista) }}</span>
       </template>
     </pdf-preview-dialog>

@@ -13,9 +13,8 @@
   </v-card-actions>
 
   <pdf-preview-dialog v-if="vista" :model-value="vista.abierta" :url="vista.url" :acciones="enVista"
-                      @accion="hacerEnVista">
+                      :cerrar-apagado="ocupado" @accion="hacerEnVista" @cerrar="vista.cerrar()">
     <template #encabezado>
-      <v-icon class="ml-2">mdi-file-eye-outline</v-icon>
       <span class="text-subtitle-1 font-weight-bold text-truncate">Vista previa · {{ titulo }}</span>
     </template>
   </pdf-preview-dialog>

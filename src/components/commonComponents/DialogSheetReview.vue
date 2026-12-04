@@ -1,11 +1,7 @@
 <template>
-  <pdf-preview-dialog v-model="abierto" :url="url" :error="error" :acciones="acciones" @accion="hacer">
+  <pdf-preview-dialog v-model="abierto" :url="url" :error="error" :acciones="acciones"
+                      :cerrar-apagado="guardando" @accion="hacer" @cerrar="abierto = false">
     <template #encabezado>
-      <v-tooltip location="bottom" text="Cerrar">
-        <template v-slot:activator="{ props: tooltipProps }">
-          <v-btn v-bind="tooltipProps" icon="mdi-close" variant="text" :disabled="guardando" @click="abierto = false" />
-        </template>
-      </v-tooltip>
       <v-text-field v-model="nombre" label="Nombre del archivo" density="compact" variant="outlined" hide-details
                     suffix=".pdf" class="nombre-del-pdf" />
     </template>
@@ -98,7 +94,7 @@ watch(() => tareaEnElVisor.value && yaRevisada(tareaEnElVisor.value), (revisada)
 
 // Lo que se decide en la barra: el PDF suelto se descarga y el de un certificado se aprueba.
 const acciones = computed(() => [
-  { clave: 'descartar', texto: 'Descartar', icono: 'mdi-trash-can-outline', disabled: guardando.value },
+  { clave: 'descartar', texto: 'Descartar', icono: 'mdi-delete', disabled: guardando.value },
   tarea.value && seDescarga(tarea.value)
     ? { clave: 'descargar', texto: 'Descargar', icono: 'mdi-download', principal: true }
     : { clave: 'aprobar', texto: 'Aprobar y guardar', icono: 'mdi-check', principal: true, cargando: guardando.value },
@@ -158,4 +154,6 @@ defineExpose({ abrirCola })
 
 <style scoped>
 .nombre-del-pdf { flex: 0 1 43.75rem; min-width: 0; }
+.nombre-del-pdf :deep(input),
+.nombre-del-pdf :deep(.v-text-field__suffix) { font-size: 0.875rem; }
 </style>

@@ -1,9 +1,15 @@
 <template>
-  <!-- Un PDF a pantalla completa. Arriba cada pantalla pone como se cierra y que es (encabezado);
+  <!-- Un PDF a pantalla completa. Arriba el ✕ y lo que cada pantalla pone (encabezado);
        sus acciones van en la barra que flota abajo, con la forma de la barra de seleccion. -->
   <v-dialog v-model="abierto" fullscreen persistent transition="dialog-bottom-transition">
     <v-card class="d-flex flex-column visor-completo">
-      <div class="d-flex align-center ga-2 px-2 py-2 flex-shrink-0">
+      <div class="d-flex align-center ga-2 flex-shrink-0 encabezado">
+        <v-tooltip location="bottom" text="Cerrar">
+          <template v-slot:activator="{ props: tooltipProps }">
+            <v-btn v-bind="tooltipProps" icon="mdi-close" variant="text" class="cerrar"
+                   :disabled="cerrarApagado" @click="emit('cerrar')" />
+          </template>
+        </v-tooltip>
         <slot name="encabezado" />
       </div>
 
@@ -16,7 +22,7 @@
       <div class="position-relative flex-grow-1 d-flex">
         <pdf-preview class="flex-grow-1" :url="url" />
         <v-card v-if="acciones.length" class="barra-del-visor panel-flotante">
-          <div class="d-flex align-center px-3 py-2 separacion">
+          <div class="d-flex align-center pa-2 separacion">
             <template v-if="$slots.inicio">
               <slot name="inicio" />
               <v-divider vertical class="mx-1 panel-flotante__division align-self-center divisor" />
@@ -43,8 +49,9 @@ const props = defineProps({
   error: { type: String, default: '' },
   // Las de la barra, con la forma de ActionIcons; sin acciones no hay barra.
   acciones: { type: Array, default: () => [] },
+  cerrarApagado: { type: Boolean, default: false },
 })
-const emit = defineEmits(['accion'])
+const emit = defineEmits(['accion', 'cerrar'])
 
 // La principal queda siempre a la vista, y una sola de mas tambien: el menu ocuparia lo mismo que su icono.
 const maxIconos = useIconLimit()
@@ -62,6 +69,9 @@ const enMenu = computed(() => props.acciones.filter(a => !enIconos.value.include
   overflow: hidden;
   background: rgb(var(--v-theme-fondo_de_trabajo)) !important;
 }
+/* Al alto de un campo con su etiqueta flotante, que no se corta. */
+.encabezado { padding: 0.375rem 0.5rem; }
+.cerrar { width: 2.5rem; height: 2.5rem; }
 /* Sobre el PDF y esmerilada, para ver lo que tapa; solida al acercarse y en pantallas tactiles. */
 .v-card.barra-del-visor {
   position: absolute;

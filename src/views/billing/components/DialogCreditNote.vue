@@ -151,7 +151,7 @@
         </div>
       </v-card-text>
 
-      <form-footer accion="Emitir nota" icono="mdi-send" :listo="Boolean(grupo)" :ocupado="emitiendo"
+      <form-footer accion="Emitir nota" icono="mdi-file-send" :listo="Boolean(grupo)" :ocupado="emitiendo"
                    :vista="vista" titulo="Nota de crédito" @cancelar="salir" @confirmar="emitir" />
     </v-card>
   </v-dialog>

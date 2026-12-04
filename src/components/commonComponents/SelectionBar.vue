@@ -1,11 +1,10 @@
 <template>
-  <!-- Píldora flotante de selección múltiple: conteo + desmarcar + acciones.
-       Va a la raíz de la app: dentro de una tabla (los equipos de una orden)
-       quedaría debajo de las filas que siguen, por más z-index que tenga. -->
+  <!-- Barra flotante de selección múltiple: conteo, desmarcar y acciones. Va a la raíz de la app: dentro de una
+       tabla quedaría debajo de las filas que siguen, por más z-index que tenga. -->
   <Teleport to=".v-application">
   <v-slide-y-reverse-transition>
     <v-card v-if="count > 0" class="selection-bar panel-flotante">
-      <div class="d-flex align-center px-3 py-2" style="gap: 6px;">
+      <div class="d-flex align-center pa-2" style="gap: 0.375rem;">
         <v-tooltip location="top" text="Desmarcar todo">
           <template v-slot:activator="{ props }">
             <v-btn v-bind="props" icon="mdi-close" variant="text" density="comfortable" size="small"

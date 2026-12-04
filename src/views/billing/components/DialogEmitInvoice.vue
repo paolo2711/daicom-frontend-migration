@@ -109,7 +109,7 @@
         </div>
       </v-card-text>
 
-      <form-footer accion="Emitir factura" icono="mdi-send" :listo="sePuedeEmitir" :ocupado="emitiendo"
+      <form-footer accion="Emitir factura" icono="mdi-file-send" :listo="sePuedeEmitir" :ocupado="emitiendo"
                    :vista="vista" titulo="Factura" @cancelar="salir" @confirmar="emitir" />
     </v-card>
   </v-dialog>

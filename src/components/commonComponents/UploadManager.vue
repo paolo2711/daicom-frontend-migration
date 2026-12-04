@@ -138,5 +138,9 @@ const juntoAlPanel = computed(() => appStore.capasLaterales.length > 0)
 .encabezado-subidas { font-size: 0.875rem; font-weight: 600; }
 /* El circulo va en la columna de los iconos: el titulo no se corre cuando aparece. */
 .caja-del-circulo { display: inline-flex; justify-content: center; width: 1.75rem; }
+/* Con «reducir movimiento» queda un arco quieto: sigue diciendo que algo corre (WCAG 2.3.3). */
+@media (prefers-reduced-motion: reduce) {
+  .caja-del-circulo :deep(svg), .caja-del-circulo :deep(.v-progress-circular__overlay) { animation: none; }
+}
 </style>
 

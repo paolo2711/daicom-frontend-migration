@@ -66,12 +66,13 @@
                   </v-table>
 
                   <v-table v-else-if="grupo === MONTO" density="compact" fixed-header>
-                    <thead><tr><th>Descripción</th><th class="text-right" style="width: 10rem;">Monto sin IGV</th>
-                      <th class="text-right" style="width: 8rem;">Importe</th></tr></thead>
+                    <thead><tr><th>Descripción</th><th class="text-right" style="width: 10rem;">Monto</th>
+                      <th style="width: 15rem;">IGV</th><th class="text-right" style="width: 8rem;">Importe</th></tr></thead>
                     <tbody>
                       <tr>
                         <td><v-text-field v-model="porMonto.description" v-bind="CAMPO" /></td>
                         <td><v-text-field v-model="porMonto.unit_price" type="number" v-bind="CAMPO" class="campo-numero" /></td>
+                        <td><segmented-field v-model="porMonto.incluye_igv" :opciones="IGV" /></td>
                         <td class="text-right">{{ importe(0) }}</td>
                       </tr>
                     </tbody>
@@ -176,7 +177,7 @@ import { fechaCorta } from '@/utils/dates'
 import { debounce } from '@/utils/debounce'
 import { mensajeDeError } from '@/utils/errors'
 import { CAMPO } from '@/utils/fields'
-import { monto } from '@/utils/money'
+import { IGV, monto } from '@/utils/money'
 
 // La nota de credito de una factura (§5.15): el motivo decide que se edita al centro; la cuenta la hace el back.
 const emit = defineEmits(['emitida'])
@@ -219,7 +220,7 @@ const motivos = ref([])
 const datos = ref(null)
 // Los items de la factura, para marcar, corregir o copiar segun el motivo; y la linea del descuento por monto.
 const filas = ref([])
-const porMonto = ref({ description: '', unit_price: '' })
+const porMonto = ref({ description: '', unit_price: '', incluye_igv: false })
 const cuenta = ref(SIN_CUENTA)
 // La ultima emitida desde lo escrito: si SUNAT la rechaza, `corregir` vuelve a abrir el formulario igual.
 const emitidaDe = ref(null)
@@ -247,7 +248,7 @@ const paraElBack = () => {
   const d = datos.value
   const items = {
     [ITEMS]: () => filas.value.filter(f => f.incluir).map(comoItem),
-    [MONTO]: () => [{ ...porMonto.value, quantity: 1, incluye_igv: false }],
+    [MONTO]: () => [{ ...porMonto.value, quantity: 1 }],
     [TEXTO]: () => filas.value.map(comoItem),
   }[grupo.value]
   return { ...d, items: items ? items() : [] }
@@ -304,7 +305,7 @@ async function open (nueva) {
   motivos.value = nueva.motivos
   datos.value = { ...nueva.datos, cuotas: JSON.parse(JSON.stringify(nueva.datos.cuotas)) }
   filas.value = nueva.datos.items.map(itemDeNota)
-  porMonto.value = { description: '', unit_price: '' }
+  porMonto.value = { description: '', unit_price: '', incluye_igv: false }
   accion.value = null
   cuenta.value = SIN_CUENTA
   dialog.value = true

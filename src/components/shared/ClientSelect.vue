@@ -8,7 +8,7 @@
     :seed="seed"
     :label="label"
     :no-data-text="noDataText"
-    placeholder="Buscar cliente..."
+    :placeholder="placeholder"
     prepend-inner-icon="mdi-account-group"
     density="compact"
     variant="outlined"
@@ -32,6 +32,7 @@ defineProps({
   modelValue: { type: [Number, String], default: null },
   label: { type: String, default: 'Cliente' },
   noDataText: { type: String, default: 'No se encontraron clientes' },
+  placeholder: { type: String, default: 'Buscar cliente...' },
   // Cliente ya elegido, para mostrarlo sin tener que buscarlo de nuevo.
   seed: { type: Object, default: null },
 })

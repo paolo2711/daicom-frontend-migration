@@ -1,17 +1,23 @@
 <template>
   <div class="d-flex flex-column ga-3">
-    <section v-for="v in VINCULABLES" :key="v.campo" class="seccion">
-      <div class="titulo-de-seccion">{{ v.plural }}</div>
-      <div v-if="vinculados[v.campo].length">
-        <attachment-row v-for="d in vinculados[v.campo]" :key="d.clave" :titulo="d.numero || 'S/N'" :detalle="d.detalle"
-                        :pdf="d.pdf" :accion="d.id ? 'desvincular' : 'eliminar'" @quitar="quitar(d, v)" />
+    <pdf-drop-zone v-for="s in secciones" :key="s.tipo" class="seccion" :disabled="!s.enPdf"
+                   :label="`Suelta el PDF de la ${s.nombre}`" @file="f => agregar(s.tipo, f)" @invalid="avisarSoloPdf">
+      <div class="titulo-de-seccion">{{ s.plural }}</div>
+      <div v-if="filas[s.tipo].length">
+        <attachment-row v-for="f in filas[s.tipo]" :key="f.clave" :titulo="f.numero || 'S/N'" :detalle="f.detalle"
+                        :pdf="f.pdf" :accion="f.accion" @quitar="f.quitar">
+          <template v-if="f.archivo" #titulo>
+            <input v-model="f.archivo.numero" class="numero" placeholder="N.°" aria-label="N.°">
+          </template>
+        </attachment-row>
       </div>
-      <paginated-autocomplete v-model="buscadas[v.campo]" :fetch="buscadores[v.campo]" :mapper="v.aOpcion"
-                              :cache="false" :exclude-ids="vinculados[v.campo].map(d => d.id)" :return-object="false"
+      <paginated-autocomplete v-if="s.campo" v-model="buscadas[s.campo]" :fetch="buscadores[s.campo]"
+                              :mapper="s.aOpcion" :cache="false"
+                              :exclude-ids="filas[s.tipo].filter(f => f.id).map(f => f.id)" :return-object="false"
                               item-title="name" item-value="id" :disabled="!clienteId"
-                              :label="clienteId ? `Vincular ${v.nombre}` : 'Elige primero el cliente'"
-                              :no-data-text="v.sinResultados(tipo)" prepend-inner-icon="mdi-link-variant" v-bind="CAMPO"
-                              @selected="d => vincular(v, d)">
+                              :label="clienteId ? `Vincular ${s.nombre}` : 'Elige primero el cliente'"
+                              :no-data-text="s.sinResultados(tipo)" prepend-inner-icon="mdi-link-variant" v-bind="CAMPO"
+                              @selected="d => vincular(s, d)">
         <template #item="{ item, props: opcion }">
           <v-list-item v-bind="opcion" :title="null">
             <v-list-item-title>
@@ -21,30 +27,18 @@
           </v-list-item>
         </template>
         <template v-if="clienteId" #append>
-          <add-new-button icono="mdi-upload" :texto="`Subir ${v.nombre} hecha fuera`" :loading="subiendo === v.tipo"
-                          @click="subirHechaFuera(v)" />
+          <add-new-button icono="mdi-upload" :texto="`Subir ${s.nombre} hecha fuera`" @click="subirHechaFuera(s)" />
         </template>
       </paginated-autocomplete>
-    </section>
+      <v-text-field v-else v-model="numeros[s.tipo]" label="N.° (opcional)" v-bind="CAMPO"
+                    @keydown.enter="elegir(s.tipo)">
+        <template #append>
+          <add-new-button icono="mdi-upload" :texto="`Subir ${s.nombre}`" @click="elegir(s.tipo)" />
+        </template>
+      </v-text-field>
+    </pdf-drop-zone>
     <quote-upload-dialog ref="subida" :tipo-de-documento="subiendoDe.documento"
                          @subida="d => vincular(subiendoDe, subiendoDe.aOpcion(d))" />
-
-    <template v-if="alquiler">
-      <section v-for="t in SUBIBLES" :key="t.tipo" class="seccion">
-        <div class="titulo-de-seccion">{{ t.plural }}</div>
-        <div v-if="subidos[t.tipo].length">
-          <attachment-row v-for="d in subidos[t.tipo]" :key="d.clave" :titulo="d.numero || 'S/N'" :detalle="d.detalle"
-                          :pdf="d.pdf" accion="eliminar" @quitar="quitar(d)" />
-        </div>
-        <v-text-field v-model="numeros[t.tipo]" label="N.° (opcional)" v-bind="CAMPO">
-          <template #append>
-            <add-new-button icono="mdi-upload" :texto="`Subir ${t.nombre}`" :loading="subiendo === t.tipo"
-                            @click="elegir(t.tipo)" />
-          </template>
-        </v-text-field>
-      </section>
-    </template>
-
     <input ref="selector" type="file" accept="application/pdf" hidden @change="alElegirArchivo">
   </div>
 </template>
@@ -53,20 +47,19 @@
 import { computed, getCurrentInstance, nextTick, reactive, ref, watch } from 'vue'
 import AddNewButton from '@/components/commonComponents/AddNewButton.vue'
 import PaginatedAutocomplete from '@/components/commonComponents/PaginatedAutocomplete.vue'
+import PdfDropZone from '@/components/commonComponents/PdfDropZone.vue'
 import AttachmentRow from '@/components/shared/AttachmentRow.vue'
-import { avisarHecho } from '@/utils/documents/avisos'
 import OrderDataService from '@/services/orders/orderDataService'
 import { ESTADOS } from '@/utils/billing/guias'
 import { fechaCorta } from '@/utils/dates'
 import { mensajeDeError } from '@/utils/errors'
 import { CAMPO } from '@/utils/fields'
-import {
-  SUBIBLES, VINCULABLES, sinPendientes, subirArchivo, vincularDocumento,
-} from '@/utils/orders/documentos'
+import { SUBIBLES, VINCULABLES, sinPendientes } from '@/utils/orders/documentos'
+import { avisarSoloPdf } from '@/utils/pdf'
 import QuoteUploadDialog from '@/views/documents/components/templates/QuoteUploadDialog.vue'
 
-// Los documentos de una orden. Guardada, se suben, se vinculan y se quitan al momento; al crearla, quedan en
-// `pendientes` (sinPendientes) y los guarda la orden.
+// Los documentos de una orden. Lo que se vincula, se sube o se quita queda en `pendientes` (sinPendientes) hasta
+// que se guarda la orden.
 const props = defineProps({
   orden: { type: Object, default: null },
   alquiler: { type: Boolean, default: false },
@@ -78,124 +71,103 @@ const { appContext } = getCurrentInstance()
 const $swal = appContext.config.globalProperties.$swal
 
 const guardados = ref([])
-// Por tipo, el numero del que se va a subir.
-const numeros = reactive({})
-const selector = ref(null)
-const destino = ref(null)
-const subiendo = ref(null)
 const buscadas = reactive(Object.fromEntries(VINCULABLES.map(v => [v.campo, null])))
 const subida = ref(null)
 const subiendoDe = ref(VINCULABLES[0])
-
-const fallo = (error, titulo) => $swal.fire(titulo, mensajeDeError(error, 'Intenta de nuevo.'), 'error')
+// Por tipo, el N.° que se escribe antes de elegir el PDF.
+const numeros = reactive({})
+const selector = ref(null)
+const destino = ref(null)
 
 const tipo = computed(() => (props.alquiler ? 'alquiler' : 'servicio'))
+const secciones = computed(() => [...VINCULABLES, ...SUBIBLES.filter(t => props.alquiler || !t.alquiler)])
 const buscadores = Object.fromEntries(VINCULABLES.map(v => [v.campo, (page, size, query) =>
   v.buscar({ cliente: props.clienteId, kind: tipo.value, query, page, size })]))
 
 const conPdf = (numero, pdf, ...detalles) =>
   ({ numero, pdf, detalle: [...detalles, !pdf && 'sin PDF'].filter(Boolean).join(' · ') })
 
-// Uno vinculado del sistema lleva `id`; uno subido en PDF, no.
+// Uno guardado: el vinculado del sistema lleva `id`, el subido en PDF no.
 function deLaOrden (d) {
-  const fila = { clave: d.id, fila: d.id }
+  const fila = { clave: d.id, accion: d.documento || d.guia ? 'desvincular' : 'eliminar',
+                 quitar: () => pendientes.value.quitar_documentos.push(d.id) }
   if (d.documento) return { ...fila, id: d.documento, ...conPdf(d.documento_data.numero, d.documento_data.pdf) }
   if (d.guia) return { ...fila, id: d.guia, ...conPdf(d.guia_data.numero, d.guia_data.pdf, ESTADOS[d.guia_data.estado].texto) }
   return { ...fila, numero: d.numero, pdf: d.pdf, detalle: fechaCorta(d.created_at) }
 }
 
-const subidasPendientes = (destino) => pendientes.value.archivos.filter(a => a.destino === destino)
-  .map(a => ({ clave: a, pendiente: a, numero: a.archivo.name, pdf: a.archivo, detalle: 'se sube al guardar' }))
+const sacar = (campo, quien) => { pendientes.value[campo] = pendientes.value[campo].filter(p => p !== quien) }
+const sinGuardar = { detalle: 'sin guardar', accion: 'sacar' }
 
-const vinculados = computed(() => Object.fromEntries(VINCULABLES.map(v => [v.campo, props.orden
-  ? guardados.value.filter(d => d.tipo === v.tipo).map(deLaOrden)
-  : [...pendientes.value[v.campo].map(d => ({ ...d, clave: `p-${d.id}`, detalle: 'se vincula al guardar' })),
-     ...subidasPendientes(v.tipo)]])))
+// Por tipo, lo guardado que no se quita y lo que espera a que se guarde la orden.
+const filas = computed(() => {
+  const quitados = new Set(pendientes.value.quitar_documentos)
+  const porTipo = Object.fromEntries([...VINCULABLES, ...SUBIBLES].map(s => [s.tipo, []]))
+  for (const d of guardados.value) {
+    if (porTipo[d.tipo] && !quitados.has(d.id)) porTipo[d.tipo].push(deLaOrden(d))
+  }
+  for (const v of VINCULABLES) {
+    porTipo[v.tipo].push(...pendientes.value[v.campo].map(d => ({
+      ...d, ...sinGuardar, clave: `p-${d.id}`, quitar: () => sacar(v.campo, d),
+    })))
+  }
+  for (const a of pendientes.value.archivos) {
+    porTipo[a.destino].push({ ...sinGuardar, clave: a, archivo: a, numero: a.numero, pdf: a.archivo,
+                              quitar: () => sacar('archivos', a) })
+  }
+  return porTipo
+})
 
-const subidos = computed(() => Object.fromEntries(SUBIBLES.map(({ tipo }) => [tipo, props.orden
-  ? guardados.value.filter(d => d.tipo === tipo).map(deLaOrden)
-  : subidasPendientes(tipo).map(d => ({ ...d, numero: d.pendiente.numero }))])))
-
-async function cargar() {
-  guardados.value = (await OrderDataService.listDocuments(props.orden.id)).data
-}
-
-watch(() => props.orden?.id, (id) => {
-  if (id) cargar().catch(e => fallo(e, 'No se cargaron los documentos'))
+watch(() => props.orden?.id, async (id) => {
+  guardados.value = []
+  if (!id) return
+  try {
+    guardados.value = (await OrderDataService.listDocuments(id)).data
+  } catch (error) {
+    $swal.fire('No se cargaron los documentos', mensajeDeError(error, 'Intenta de nuevo.'), 'error')
+  }
 }, { immediate: true })
 
 async function subirHechaFuera(vinculable) {
   if (vinculable.enPdf) return elegir(vinculable.tipo)
   subiendoDe.value = vinculable
   await nextTick()
-  subida.value.open({ cliente: props.clienteId, tipoInicial: props.alquiler ? 'alquiler' : 'servicio' })
+  subida.value.open({ cliente: props.clienteId, tipoInicial: tipo.value })
 }
 
-async function vincular(vinculable, documento) {
+function vincular(vinculable, documento) {
   if (!documento) return
   nextTick(() => { buscadas[vinculable.campo] = null })
-  if (!props.orden) {
-    pendientes.value[vinculable.campo].push({ id: documento.id, numero: documento.name, pdf: documento.pdf })
-    return
-  }
-  try {
-    await vincularDocumento(props.orden.id, vinculable, documento.id)
-    await cargar()
-  } catch (error) {
-    fallo(error, `No se vinculó la ${vinculable.nombre}`)
-  }
+  pendientes.value[vinculable.campo].push({ id: documento.id, numero: documento.name, pdf: documento.pdf })
 }
 
-// Al crear la orden se saca de los pendientes; guardado, se pregunta. `vinculable`: su seccion, si es de una.
-function quitar(d, vinculable = null) {
-  if (d.pendiente) {
-    pendientes.value.archivos = pendientes.value.archivos.filter(a => a !== d.pendiente)
-  } else if (!props.orden) {
-    pendientes.value[vinculable.campo] = pendientes.value[vinculable.campo].filter(p => p.id !== d.id)
-  } else {
-    quitarGuardado(d, vinculable)
-  }
-}
-
-async function quitarGuardado(d, vinculable) {
-  const [verbo, pasa] = d.id ? ['desvincular', `La ${vinculable.nombre} no se borra.`] : ['eliminar', 'Se borra el PDF.']
-  const { isConfirmed } = await $swal.fire({
-    title: `¿${verbo[0].toUpperCase()}${verbo.slice(1)} ${d.numero || 'el documento'}?`, text: pasa,
-    icon: 'warning', showCancelButton: true, confirmButtonText: `Sí, ${verbo}`, cancelButtonText: 'Cancelar',
-  })
-  if (!isConfirmed) return
-  try {
-    await OrderDataService.deleteDocument(d.fila)
-    await cargar()
-  } catch (error) {
-    fallo(error, `No se pudo ${verbo}`)
-  }
-}
-
-function elegir(tipo) {
-  destino.value = tipo
+function elegir(tipoDeDocumento) {
+  destino.value = tipoDeDocumento
   selector.value.value = ''
   selector.value.click()
 }
 
-async function alElegirArchivo(evento) {
+function alElegirArchivo(evento) {
   const archivo = evento.target.files?.[0]
-  if (!archivo) return
-  const pendiente = { destino: destino.value, numero: numeros[destino.value] || '', archivo }
-  numeros[destino.value] = ''
-  if (!props.orden) {
-    pendientes.value.archivos = [...pendientes.value.archivos, pendiente]
-    return
-  }
-  subiendo.value = destino.value
-  try {
-    const { data } = await subirArchivo(props.orden.id, pendiente)
-    await cargar()
-    avisarHecho('Documento subido', data)
-  } catch (error) {
-    fallo(error, 'No se subió el documento')
-  } finally {
-    subiendo.value = null
-  }
+  if (archivo) agregar(destino.value, archivo)
+}
+
+function agregar(tipoDeDocumento, archivo) {
+  pendientes.value.archivos.push({ destino: tipoDeDocumento, numero: numeros[tipoDeDocumento] || '', archivo })
+  numeros[tipoDeDocumento] = ''
 }
 </script>
+
+<style scoped>
+.numero {
+  width: 9rem;
+  height: 1.75rem;
+  padding: 0 .5rem;
+  border: 1px solid rgba(var(--v-theme-on-surface), .38);
+  border-radius: .375rem;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.numero:focus { border-color: rgb(var(--v-theme-primary)); }
+</style>

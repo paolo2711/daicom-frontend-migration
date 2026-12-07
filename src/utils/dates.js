@@ -47,15 +47,29 @@ export function fechaISO(fecha) {
 
 export const hoyISO = () => fechaISO(new Date())
 
-// Los últimos `cantidad` meses, del actual hacia atrás: { value: '2026-11', title: 'Noviembre 2026' }.
-export function mesesHastaHoy(cantidad) {
-  const hoy = new Date()
-  return Array.from({ length: cantidad }, (_, atras) => {
-    const fecha = new Date(hoy.getFullYear(), hoy.getMonth() - atras, 1)
-    const nombre = fecha.toLocaleString('es-PE', { month: 'long' })
-    return { value: `${fecha.getFullYear()}-${dosCifras(fecha.getMonth() + 1)}`,
-             title: `${nombre[0].toUpperCase()}${nombre.slice(1)} ${fecha.getFullYear()}` }
-  })
+export const mesISO = (anio, numero) => `${anio}-${dosCifras(numero)}`
+
+export const mesDeHoy = () => hoyISO().slice(0, 7)
+
+// El nombre de un mes 'YYYY-MM', del navegador en castellano: 'Nov' con `short`, 'Noviembre' con `long`.
+export function nombreDelMes(mes, largo = 'short') {
+  const [anio, numero] = mes.split('-').map(Number)
+  return new Date(anio, numero - 1, 1).toLocaleString('es-PE', { month: largo }).replace('.', '')
+}
+
+// 'noviembre de 2026', 'enero a marzo de 2026' o 'noviembre de 2025 a febrero de 2026'.
+export function nombreDelPeriodo(desde, hasta) {
+  const [de, a] = [desde, hasta].map(mes => nombreDelMes(mes, 'long').toLocaleLowerCase('es-PE'))
+  const [anioDe, anioA] = [desde, hasta].map(mes => mes.slice(0, 4))
+  if (desde === hasta) return `${de} de ${anioDe}`
+  if (anioDe === anioA) return `${de} a ${a} de ${anioA}`
+  return `${de} de ${anioDe} a ${a} de ${anioA}`
+}
+
+// Cuántos meses van de 'YYYY-MM' a 'YYYY-MM', los dos incluidos.
+export function mesesEntre(desde, hasta) {
+  const [anioDe, mesDe, anioA, mesA] = [...desde.split('-'), ...hasta.split('-')].map(Number)
+  return (anioA - anioDe) * 12 + mesA - mesDe + 1
 }
 
 // Un Date como 'YYYY-MM-DD HH:mm', en hora local.

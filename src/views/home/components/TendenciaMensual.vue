@@ -21,6 +21,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { nombreDelMes } from '@/utils/dates'
 
 const props = defineProps({
   meses: { type: Array, default: () => [] },
@@ -31,12 +32,6 @@ const SERIES = [
   { clave: 'facturas', nombre: 'facturas' },
 ]
 const ALTO_MIN = 4   // % para que un mes en cero igual se vea
-
-// El nombre del mes sale del navegador, en castellano: el back lo manda como 2026-07.
-const nombreDelMes = (mes) => {
-  const [anio, numero] = mes.split('-').map(Number)
-  return new Date(anio, numero - 1, 1).toLocaleString('es-PE', { month: 'short' }).replace('.', '')
-}
 
 const maximo = computed(() => Math.max(...props.meses.flatMap(m => SERIES.map(s => m[s.clave] || 0)), 1))
 

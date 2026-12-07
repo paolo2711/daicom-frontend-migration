@@ -1,8 +1,8 @@
 <template>
   <div class="d-flex align-center">
     <div class="text-body-2 text-truncate flex-grow-1" :title="[titulo, detalle].filter(Boolean).join(' · ')">
-      {{ titulo }}
-      <span v-if="detalle" class="text-caption text-medium-emphasis">{{ titulo && '· ' }}{{ detalle }}</span>
+      <slot name="titulo">{{ titulo }}</slot>
+      <span v-if="detalle" class="text-caption text-medium-emphasis">· {{ detalle }}</span>
     </div>
     <v-btn v-if="pdf" icon="mdi-file-pdf-box" v-bind="BOTON" title="Abrir" @click="abrirPdf(pdf)" />
     <div class="accion d-flex justify-center">

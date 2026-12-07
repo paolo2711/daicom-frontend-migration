@@ -93,9 +93,10 @@ class BillingDataService {
   emitInvoice(datos) {
     return axios.post("billing/invoices/emitir/", datos, { headers: authHeader() });
   }
-  // `mes` en AAAA-MM: el Excel de cobranza de las facturas de ese mes.
-  exportInvoices(mes) {
-    const opciones = { params: { mes }, headers: authHeader(), responseType: "blob" };
+  // `desde` y `hasta` en AAAA-MM; sin `cliente`, de todos.
+  exportInvoices({ desde, hasta, cliente, estados }) {
+    const params = { desde, hasta, cliente: cliente ?? undefined, estados: estados.join(",") };
+    const opciones = { params, headers: authHeader(), responseType: "blob" };
     return archivoDe(axios.get("billing/invoices/excel/", opciones));
   }
   listInvoices(filtros = {}) {

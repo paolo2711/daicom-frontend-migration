@@ -1,16 +1,14 @@
 <template>
   <download-dialog v-model="dialog" titulo="Descargar precios" :archivo="archivo"
                    error="No se pudo armar el Excel de precios.">
-    <div class="text-body-2 text-medium-emphasis mb-2">
-      Servicios a incluir. El Excel abre filtrado en el primero.
-    </div>
-    <v-checkbox v-for="tipo in tipos" :key="tipo.value" v-model="elegidos" :value="tipo.value"
-                :label="tipo.title" density="compact" hide-details />
+    <checkbox-list v-model="elegidos" titulo="Servicios a incluir. El Excel abre filtrado en el primero."
+                   :opciones="tipos" />
   </download-dialog>
 </template>
 
 <script setup>
 import { ref, watch } from 'vue'
+import CheckboxList from '@/components/shared/CheckboxList.vue'
 import DownloadDialog from '@/components/shared/DownloadDialog.vue'
 import EquipmentDataService from '@/services/equipments/equipmentDataService'
 import { useServiceTypes } from '@/composables/useServiceTypes'

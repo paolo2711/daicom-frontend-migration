@@ -19,7 +19,7 @@ const GUIA_DE_RETORNO = 6
 // Un documento de Documentos (cotizacion o valorizacion) que se vincula; el hecho fuera se sube en Documentos.
 function deDocumentos (tipo, documento, campo) {
   return {
-    tipo, documento, campo, llave: 'documento', nombre: DOCUMENTOS[documento].nombre, plural: DOCUMENTOS[documento].plural,
+    tipo, documento, campo, nombre: DOCUMENTOS[documento].nombre, plural: DOCUMENTOS[documento].plural,
     sinResultados: (kind) => `El cliente no tiene ${DOCUMENTOS[documento].plural.toLowerCase()} de ${kind} emitidas`,
     buscar: ({ cliente, kind, query, page, size }) => DocumentsDataService.getAll({
       document_type: documento, kind, status: 'EMITIDO', client: cliente,
@@ -32,13 +32,13 @@ function deDocumentos (tipo, documento, campo) {
   }
 }
 
-// Las secciones que vinculan algo del sistema. `campo`: el del pedido al crear la orden y el de los pendientes; `llave`:
-// el de OrderDocument. La guia hecha fuera se sube en PDF (`enPdf`).
+// Las secciones que vinculan algo del sistema. `campo`: el del pedido al guardar la orden y el de los pendientes. La
+// guia hecha fuera se sube en PDF (`enPdf`).
 export const VINCULABLES = [
   deDocumentos(COTIZACION, DE_COTIZACION, 'cotizaciones'),
   deDocumentos(VALORIZACION, DE_VALORIZACION, 'valorizaciones'),
   {
-    tipo: GUIA_REMISION, campo: 'guias', llave: 'guia', nombre: 'guía', plural: 'Guías de remisión', enPdf: true,
+    tipo: GUIA_REMISION, campo: 'guias', nombre: 'guía', plural: 'Guías de remisión', enPdf: true,
     sinResultados: () => 'El cliente no tiene guías de remisión vigentes',
     buscar: ({ cliente, query, page, size }) => BillingDataService.listDispatchGuides({
       cliente, q: query || undefined, vigentes: true, ...porPagina(page, size),
@@ -48,35 +48,32 @@ export const VINCULABLES = [
   },
 ]
 
-// Las de un alquiler que se suben en PDF, con su numero.
+// Las que solo se suben en PDF, con su numero. La guia de retorno es de alquiler.
 export const SUBIBLES = [
-  { tipo: GUIA_DE_RETORNO, nombre: 'guía de retorno', plural: 'Guías de retorno' },
-  { tipo: ORDEN_DE_COMPRA, nombre: 'orden de compra', plural: 'Órdenes de compra' },
+  { tipo: GUIA_DE_RETORNO, nombre: 'guía de retorno', plural: 'Guías de retorno', enPdf: true, alquiler: true },
+  { tipo: ORDEN_DE_COMPRA, nombre: 'orden de compra', plural: 'Órdenes de compra', enPdf: true },
 ]
 
-export const sinPendientes = () => ({ cotizaciones: [], valorizaciones: [], guias: [], archivos: [] })
+// Lo que se guarda con la orden: lo que se vincula, los PDF que se suben y los ids de OrderDocument que se quitan.
+export const sinPendientes = () => ({
+  cotizaciones: [], valorizaciones: [], guias: [], archivos: [], quitar_documentos: [],
+})
 
-// Los ids que se vinculan al crear la orden, por campo del pedido.
-export const vinculosAlCrear = (pendientes) =>
-  Object.fromEntries(VINCULABLES.map(v => [v.campo, pendientes[v.campo].map(d => d.id)]))
+// Lo que lleva el pedido de la orden: los ids que vincula y los que quita. Los PDF se suben despues.
+export const documentosDelPedido = (pendientes) => ({
+  ...Object.fromEntries(VINCULABLES.map(v => [v.campo, pendientes[v.campo].map(d => d.id)])),
+  quitar_documentos: pendientes.quitar_documentos,
+})
 
-// Un PDF para la orden: `destino` es su tipo.
-export function subirArchivo(ordenId, { destino, numero, archivo }) {
+function subirArchivo(ordenId, { destino, numero, archivo }) {
   const datos = new FormData()
   datos.append('tipo', destino)
-  datos.append('numero', numero || '')
+  datos.append('numero', numero.trim())
   datos.append('pdf', archivo)
   return OrderDataService.addDocument(ordenId, datos)
 }
 
-export function vincularDocumento(ordenId, { tipo, llave }, id) {
-  const datos = new FormData()
-  datos.append('tipo', tipo)
-  datos.append(llave, id)
-  return OrderDataService.addDocument(ordenId, datos)
-}
-
-// Los PDF elegidos al crear la orden, ya creada: los que no subieron, con su motivo, y el aviso de su copia en la red.
+// Los PDF en espera, ya guardada la orden: los que no subieron, con su motivo, y el aviso de su copia en la red.
 export async function subirPendientes(ordenId, archivos) {
   const fallaron = []
   let warning = ''

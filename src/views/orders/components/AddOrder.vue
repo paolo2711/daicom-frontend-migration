@@ -31,7 +31,7 @@
               </div>
             </template>
             <template #opcion="{ clave }">
-              <documents-order v-if="clave === 'documentos'" v-model:pendientes="documentosNuevos" :orden="editando"
+              <documents-order v-if="clave === 'documentos'" v-model:pendientes="documentos" :orden="editando"
                                :alquiler="esAlquiler(order)" :cliente-id="order.client" />
               <versions-order-service v-else-if="clave === 'versiones'" :orden-id="editando.id" />
             </template>
@@ -72,7 +72,7 @@ import OrderDataService from '@/services/orders/orderDataService'
 import FormOrderService from './services/FormOrderService.vue'
 import FormOrderRental from './rentals/FormOrderRental.vue'
 import DocumentsOrder from './DocumentsOrder.vue'
-import { sinPendientes, subirPendientes, vinculosAlCrear } from '@/utils/orders/documentos'
+import { documentosDelPedido, sinPendientes, subirPendientes } from '@/utils/orders/documentos'
 import { CURRENT_ORDER_SCHEMA, ordenDe } from '@/utils/orders/orderDefaults'
 import ResumenEquipos from './ResumenEquipos.vue'
 import DialogCertificateOwners from './services/DialogCertificateOwners.vue'
@@ -142,8 +142,8 @@ function aceptarCliente() {
 
 watch(() => order.value.order_type, () => { calculateNextNumber() })
 
-// Al crear: lo que se vincula y se sube con la orden. Guardada, cada documento se guarda al momento.
-const documentosNuevos = ref(sinPendientes())
+// Lo que se vincula, se sube o se quita en Documentos: se guarda con la orden.
+const documentos = ref(sinPendientes())
 
 // La orden sin guardar: la nueva de cada tipo o la que sale de una cotizacion. La ya guardada se abre como esta.
 const origen = ref('')
@@ -152,11 +152,11 @@ const borrador = useLocalDraft({
   version: CURRENT_ORDER_SCHEMA,
   datos: () => {
     const { client, client_order_reference } = order.value
-    const { cotizaciones, valorizaciones, guias } = documentosNuevos.value
+    const { cotizaciones, valorizaciones, guias } = documentos.value
     return { client, client_order_reference, observaciones: observaciones.value, items: items_to_save.value,
              vinculos: { cotizaciones, valorizaciones, guias } }
   },
-  fuera: () => documentosNuevos.value.archivos.map(a => a.archivo.name),
+  fuera: () => [...documentos.value.archivos.map(a => a.archivo.name), ...documentos.value.quitar_documentos],
   llenar,
   resumen: ({ items }) => items.length && `Hay una orden de ${esDeServicio(order.value) ? 'servicio' : 'alquiler'} sin `
     + `guardar con ${items.length} ${items.length === 1 ? 'equipo' : 'equipos'}`,
@@ -166,7 +166,7 @@ async function llenar(guardada) {
   const { vinculos, items, observaciones: texto, ...datos } = ordenDe(guardada, order.value.order_type)
   order.value = { ...order.value, ...datos }
   observaciones.value = texto
-  documentosNuevos.value = { ...sinPendientes(), ...vinculos }
+  documentos.value = { ...sinPendientes(), ...vinculos }
   await nextTick()
   formRef.value?.cargarFilas({ items })
 }
@@ -199,6 +199,7 @@ async function editar(orden, opcion = null) {
   observaciones.value = orden.observaciones || ''
   order.value = { client: orden.client_data.id, order_type: orden.order_type,
                   client_order_reference: orden.client_order_reference || '' }
+  documentos.value = sinPendientes()
   dialog.value = true
   await nextTick()
   formRef.value?.cargarLineas(lineas)
@@ -236,15 +237,12 @@ async function save(imprimir = false) {
 
     const filas = items_to_save.value
     const estimados = formRef.value?.estimados?.()
-    const { data } = await OrderDataService.create({ ...payload_orden, ...vinculosAlCrear(documentosNuevos.value) })
-    const { fallaron, warning } = await subirPendientes(data.id, documentosNuevos.value.archivos)
+    const { data } = await OrderDataService.create({ ...payload_orden, ...documentosDelPedido(documentos.value) })
+    const { fallaron, warning } = await subirPendientes(data.id, documentos.value.archivos)
 
     close()
     avisarNumeros(`${data.order_number} creada`, filas, data.codigos, estimados, warning)
-    if (fallaron.length) {
-      $swal.fire({ icon: 'warning', title: 'La orden se guardó, sin estos documentos',
-                   text: `${fallaron.join(' ')} Súbelos desde «Ver y editar».` })
-    }
+    avisarSinSubir(fallaron)
     if (imprimir) await imprimirGuardada(data.id)
   } catch (error) {
     const data = error.response?.data
@@ -259,14 +257,24 @@ async function guardarEdicion() {
   const { items, quitar } = formRef.value.paraGuardar()
   const estimados = formRef.value.estimados()
   const nuevas = items_to_save.value.map((fila, i) => [fila, estimados[i]]).filter(([fila]) => fila.modo !== 'linea')
-  const datos = { client: order.value.client, observaciones: observaciones.value, items, quitar }
+  const datos = { client: order.value.client, observaciones: observaciones.value, items, quitar,
+                  ...documentosDelPedido(documentos.value) }
   if (esAlquiler(order.value)) datos.client_order_reference = order.value.client_order_reference
   const { data } = await OrderDataService.patch(editando.value.id, datos)
   const orden = editando.value
+  const { fallaron, warning } = await subirPendientes(orden.id, documentos.value.archivos)
   close()
   avisarNumeros(`${data.order_number} guardada`, nuevas.map(([fila]) => fila), data.codigos,
-                nuevas.map(([, estimado]) => estimado))
+                nuevas.map(([, estimado]) => estimado), warning)
+  avisarSinSubir(fallaron)
   emit('guardada', orden)
+}
+
+// La orden ya quedo guardada: lo que no subio se sube de nuevo desde ella.
+function avisarSinSubir(fallaron) {
+  if (!fallaron.length) return
+  $swal.fire({ icon: 'warning', title: 'La orden se guardó, sin estos documentos',
+               text: `${fallaron.join(' ')} Súbelos desde «Ver y editar».` })
 }
 
 // Ya guardada: si el PDF falla, la orden sigue guardada y el ingreso se genera desde su menu.

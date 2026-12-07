@@ -111,15 +111,11 @@ class OrderDataService {
         return axios.get(`orders/${order_id}/documents`, { params, headers: authHeader() });
     }
 
-    /** Sube un PDF (FormData: tipo, numero, pdf) o vincula un documento del sistema. */
+    /** Sube un PDF (FormData: tipo, numero, pdf). Lo del sistema se vincula al guardar la orden. */
     addDocument(order_id, data) {
         let headers = authHeader();
         headers['Content-Type'] = "multipart/form-data";
         return axios.post(`orders/${order_id}/documents`, data, { headers });
-    }
-
-    deleteDocument(doc_id) {
-        return axios.delete(`orders/documents/${doc_id}`, { headers: authHeader() });
     }
 
     // ─── ALQUILERES ──────────────────────────────────────────────────────────

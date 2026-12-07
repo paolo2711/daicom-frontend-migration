@@ -19,6 +19,23 @@
 // Convencion de version: MAYOR.modulo.arreglosGrandes.arreglosChicos
 export const CHANGELOG = [
   {
+    version: '3.11.7.0',
+    fecha: '2026-12-07',
+    nuevo: [
+      'Facturas: «Exportar facturas» saca uno o varios meses seguidos, también de años distintos, de un cliente o de todos, y con los estados de cobro que se elijan.',
+      'Los Excel de facturas y de precios salen listos para imprimir: A4 horizontal, todas las columnas en el ancho de la hoja y los títulos en cada página.',
+      'Órdenes de servicio: también se adjunta la orden de compra, como en alquiler.',
+    ],
+    cambio: [
+      'Órdenes: en Documentos, lo que se vincula, se sube o se quita se guarda con «Guardar orden», también al editar; «Cancelar» lo descarta.',
+      'Facturas: el Excel dice qué suma cada columna de los totales.',
+      'El mes 9 se escribe «setiembre» en toda la app.',
+    ],
+    arreglo: [
+      'Órdenes: el N.° de una orden de compra o guía se escribe en su fila y ya no queda «S/N» si se elige el PDF antes.',
+    ],
+  },
+  {
     version: '3.11.6.0',
     fecha: '2026-12-04',
     nuevo: [

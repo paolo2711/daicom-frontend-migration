@@ -124,6 +124,10 @@ class BillingDataService {
   extractInvoiceData(data) {
     return axios.post("billing/invoices/extract/", data, { headers: authHeader() });
   }
+  // El PDF que reemplaza el de una factura subida, leido sin compararlo con ella.
+  extractReplacementPdf(invoiceId, data) {
+    return axios.post(`billing/invoices/${invoiceId}/extract/`, data, { headers: authHeader() });
+  }
   listInvoicePayments(invoiceId) {
     return axios.get(`billing/invoices/${invoiceId}/payments/`, { headers: authHeader() });
   }

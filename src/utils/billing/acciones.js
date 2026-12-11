@@ -1,4 +1,4 @@
-import { accionesDelPdf, usarComoPlantilla } from '@/utils/actions'
+import { accionesDelPdf, accionesPara, usarComoPlantilla } from '@/utils/actions'
 import { CURRENT_DISPATCH_GUIDE_SCHEMA, CURRENT_INVOICE_SCHEMA } from '@/utils/billing/billingDefaults'
 import { ORIGEN } from '@/utils/billing/facturas'
 import { bajaPendienteEnSol } from '@/utils/billing/guias'
@@ -111,3 +111,7 @@ export const ACCIONES_FACTURA = [
     visible: ([factura]) => factura.se_elimina,
   },
 ]
+
+// Las del menu y las del panel son las mismas; ninguna pide un permiso aparte.
+export const accionesDeGuia = (filas) => accionesPara(ACCIONES_GUIA, filas, () => true)
+export const accionesDeFactura = (filas) => accionesPara(ACCIONES_FACTURA, filas, () => true)

@@ -119,27 +119,15 @@
     <state-legend titulo="Cobro:" :estados="TONOS_DE_FACTURA" />
     <state-legend titulo="Tipos:" :estados="TIPOS" />
 
-    <action-menu v-model:menu="menu" :acciones="accionesDe(menu.filas)"
-                 @accion="clave => ejecutarAccion(clave, menu.filas)" />
+    <action-menu v-model:menu="menu" :acciones="accionesDeFactura(menu.filas)"
+                 @accion="clave => panel.ejecutar('invoice', clave, menu.filas[0])" />
     <dialog-upload-invoices v-model="creando" :pdfs="pdfsSoltados" @guardadas="recargar" />
-    <dialog-upload-invoices v-model="editando" :invoice-to-edit="enEdicion" @guardadas="recargar" />
-    <dialog-invoice-payments v-model="enAbonos" :invoice="conAbonos" @close="enAbonos = false" />
-    <dialog-emit-invoice ref="emision" @emitida="alEmitir" />
-    <dialog-credit-note ref="nota" @emitida="alEmitirNota" />
-    <panel-sunat :abierto="Boolean(notaAbierta)" tipo="creditnote" :id="notaAbierta?.id" nombre="Nota de crédito"
-                 :numero="notaAbierta?.numero" :estado-sunat="notaAbierta?.estado" :respuesta="notaAbierta?.respuesta"
-                 :filas="filasDeNota" :acciones="accionesDeNota" :corregible="notaCorregible"
-                 @cerrar="notaAbierta = null" @accion="accionDeNota" />
-    <panel-info-invoice v-model="abierta" :corregible="corregible" :acciones="abierta ? accionesDe([abierta]) : []"
-                        @corregir="corregir" @accion="clave => ejecutarAccion(clave, [abierta])"
-                        @cambiada="reemplazar" />
     <dialog-export-invoices v-model="exportando" />
-    <dialog-cancel-invoice v-model="enBaja" @enviada="f => { abierta = reemplazar(f) }" />
   </pdf-drop-zone>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TableLoadingOverlay from '@/components/commonComponents/TableLoadingOverlay.vue'
 import FluentPagination from '@/components/commonComponents/FluentPagination.vue'
@@ -151,44 +139,33 @@ import FilterBar from '@/components/shared/FilterBar.vue'
 import FilterPill from '@/components/shared/FilterPill.vue'
 import PdfSplitView from '@/components/shared/PdfSplitView.vue'
 import StateLegend from '@/components/shared/StateLegend.vue'
+import { useBillingPanel } from '@/composables/useBillingPanel'
 import { useContextMenu } from '@/composables/useContextMenu'
-import { useOpenRow } from '@/composables/useCurrentRows'
 import { useDateRangeFilter } from '@/composables/useDateRangeFilter'
-import { CLAVES_DEL_PDF, usePdfActions } from '@/composables/usePdfActions'
-import { useEmissionPanel } from '@/composables/useEmissionPanel'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useOpenFromQuery } from '@/composables/useOpenFromQuery'
 import { usePage } from '@/composables/usePage'
 import { useRouteFilters } from '@/composables/useRouteFilters'
-import { useSwal } from '@/composables/useSwal'
 import InvoiceMappers from '@/mappers/invoiceMappers'
 import BillingDataService from '@/services/billing/billingDataService'
-import { accionesPara } from '@/utils/actions'
-import { ACCIONES_FACTURA } from '@/utils/billing/acciones'
+import { accionesDeFactura } from '@/utils/billing/acciones'
 import {
-  EMITIR, FILTRO_DE_ESTADO, FILTRO_DE_ORDEN, FILTRO_DE_ORIGEN, PILDORAS_DE_FACTURAS, POR_DEPOSITAR, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, desvincular, eliminar, estadoDe, montoDe, tipoDe,
+  EMITIR, FILTRO_DE_ESTADO, FILTRO_DE_ORDEN, FILTRO_DE_ORIGEN, PILDORAS_DE_FACTURAS, POR_DEPOSITAR, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, estadoDe, montoDe, tipoDe,
 } from '@/utils/billing/facturas'
-import { preguntarFactura, reintentarFactura } from '@/utils/billing/pendientes'
 import { ACEPTADA, ESTADOS as ESTADOS_SUNAT } from '@/utils/billing/sunat'
 import { fechaCorta } from '@/utils/dates'
 import { debounce } from '@/utils/debounce'
-import { mensajeDeError } from '@/utils/errors'
 import { MONEDAS, importe, monto } from '@/utils/money'
 import { leerPagina, porPagina } from '@/utils/pagination'
-import { OTRA_PESTANA, abrirEnOtraPestana, avisarSoloPdf } from '@/utils/pdf'
+import { avisarSoloPdf } from '@/utils/pdf'
 import { claveDeColumnas } from '@/utils/tables'
-import DialogCancelInvoice from './DialogCancelInvoice.vue'
-import DialogCreditNote from './DialogCreditNote.vue'
-import DialogEmitInvoice from './DialogEmitInvoice.vue'
 import DialogExportInvoices from './DialogExportInvoices.vue'
-import DialogInvoicePayments from './DialogInvoicePayments.vue'
 import DialogUploadInvoices from './DialogUploadInvoices.vue'
-import PanelInfoInvoice from './PanelInfoInvoice.vue'
-import PanelSunat from './PanelSunat.vue'
 
-const swal = useSwal()
 const route = useRoute()
 const router = useRouter()
+// El panel de la factura y sus acciones (GlobalPanelInvoice) son de toda la app: aca solo se piden.
+const panel = useBillingPanel()
 
 const DETRACCION = [{ title: 'Con detracción', value: 'si' }, { title: 'Sin detracción', value: 'no' },
                     { title: 'Autodetracción por depositar', value: POR_DEPOSITAR }]
@@ -253,134 +230,25 @@ async function refrescarFila (event) {
   }
 }
 
-// La que se anula. Lo que vuelve reemplaza su fila y la del panel, que puede no estar en la pagina.
-const enBaja = ref(null)
 const exportando = ref(false)
-function reemplazar (fresca) {
-  const fila = InvoiceMappers.getMap(fresca)
-  const posicion = facturas.value.findIndex(f => f.id === fila.id)
-  if (posicion !== -1) facturas.value.splice(posicion, 1, fila)
-  if (abierta.value?.id === fila.id) abierta.value = fila
-  return fila
-}
-
 const creando = ref(false)
 const pdfsSoltados = ref([])
-const editando = ref(false)
-const enEdicion = ref(null)
-const enAbonos = ref(false)
-const conAbonos = useOpenRow(facturas)
 
 function subir (pdfs = []) {
   pdfsSoltados.value = pdfs
   creando.value = true
 }
 
-const emision = ref(null)
-// La que se mira en su panel: la de Ver informacion o la recien emitida.
-const { abierta, corregible, alEmitir, corregir } =
-  useEmissionPanel(emision, recargar, facturas, InvoiceMappers.getMap)
-
-// La nota de credito: su formulario y, al emitirla, su panel como el de la factura.
-const nota = ref(null)
-const notasDeLaLista = computed(() => facturas.value.flatMap(f => f.notas))
-const { abierta: notaAbierta, corregible: notaCorregible, alEmitir: alEmitirNota, corregir: corregirNota } =
-  useEmissionPanel(nota, recargar, notasDeLaLista)
-const filasDeNota = computed(() => notaAbierta.value ? [
-  ['Cliente', notaAbierta.value.cliente], ['Factura', notaAbierta.value.factura_numero],
-  ['Total', monto(notaAbierta.value.total, notaAbierta.value.moneda)],
-] : [])
-const accionesDeNota = computed(() => notaAbierta.value?.pdf_url
-  ? [{ clave: 'pdf', grupo: 'ver', texto: OTRA_PESTANA, icono: 'mdi-open-in-new' }] : [])
-const accionDeNota = (clave) => clave === 'corregir' ? corregirNota() : abrirEnOtraPestana(notaAbierta.value.pdf_url)
-
 // Desde el panel de subidas: la factura o la nota que SUNAT rechazo, en su panel.
-useOpenFromQuery(async (tipo, id) => {
-  try {
-    const filtro = tipo === 'creditnote' ? { nota_id: id } : { invoice_id: id }
-    const fila = leerPagina((await BillingDataService.listInvoices(filtro)).data).filas[0]
-    if (!fila) return swal.fire({ icon: 'info', title: 'No se abrió', text: 'Ya no está en Facturación.' })
-    const factura = InvoiceMappers.getMap(fila)
-    if (tipo === 'creditnote') notaAbierta.value = factura.notas.find(n => n.id === id)
-    else abierta.value = factura
-  } catch (error) {
-    swal.fire({ icon: 'error', title: 'No se abrió', text: mensajeDeError(error, 'No se pudo leer.') })
-  }
-})
-async function abrirNota (factura) {
-  try {
-    nota.value.open((await BillingDataService.newCreditNote(factura.id)).data)
-  } catch (error) {
-    swal.fire({ icon: 'error', title: 'No se abrió la nota', text: mensajeDeError(error, 'No se pudieron leer los datos.') })
-  }
-}
-// `plantilla`: otra factura emitida, que llena el formulario con sus items y condiciones.
-async function abrirEmision (ordenIds = [], plantilla = null) {
-  try {
-    const [{ data: nueva }, base] = await Promise.all([BillingDataService.newInvoice(ordenIds),
-      plantilla ? BillingDataService.getInvoiceInfo(plantilla.id) : { data: null }])
-    emision.value?.open(nueva, base.data)
-  } catch (error) {
-    swal.fire({ icon: 'error', title: 'No se abrió la factura', text: mensajeDeError(error, 'No se pudieron leer los datos.') })
-  }
-}
-
-function abrirAbonos (factura) {
-  conAbonos.value = factura
-  enAbonos.value = true
-}
+useOpenFromQuery((tipo, id) => panel.abrir(tipo, id))
 
 // Con PDF se ve al costado; sin PDF (las sin comprobante) se abren sus abonos.
 function abrir (factura) {
   if (factura.pdf_url) vista.value = factura.id
-  else abrirAbonos(factura)
-}
-
-async function desvincularUna (factura) {
-  const ordenes = factura.ordenes_vinculadas.map(o => ({ id: o.order_id, order_number: o.order_number }))
-  let orden = ordenes[0]
-  if (ordenes.length > 1) {
-    const { value } = await swal.fire({
-      title: '¿De qué orden?', input: 'select', showCancelButton: true, cancelButtonText: 'Cancelar',
-      inputOptions: Object.fromEntries(ordenes.map(o => [o.id, o.order_number])),
-    })
-    orden = ordenes.find(o => String(o.id) === value)
-  }
-  if (orden && await desvincular(factura, orden)) recargar()
-}
-
-async function eliminarUna (factura) {
-  if (await eliminar(factura)) recargar()
+  else panel.ejecutar('invoice', 'abonos', factura)
 }
 
 const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(facturas)
-const delPdf = usePdfActions()
-const accionesDe = (filas) => accionesPara(ACCIONES_FACTURA, filas, () => true)
-function ejecutarAccion (clave, [factura]) {
-  if (CLAVES_DEL_PDF.includes(clave)) return delPdf(clave, factura.pdf_url, factura.nombre_pdf)
-  switch (clave) {
-    case 'xml': return abrirEnOtraPestana(factura.xml)
-    case 'cdr': return abrirEnOtraPestana(factura.cdr)
-    case 'info':
-      abierta.value = factura
-      return
-    case 'consultar':
-      return preguntarFactura(factura.id, factura.invoice_number).then(r => r && reemplazar(r))
-    case 'plantilla': return abrirEmision([], factura)
-    case 'reintentar':
-      return reintentarFactura(factura.id, factura.invoice_number).then(r => r && reemplazar(r))
-    case 'abonos': return abrirAbonos(factura)
-    case 'editar':
-      enEdicion.value = factura
-      return nextTick(() => { editando.value = true })
-    case 'desvincular': return desvincularUna(factura)
-    case 'nota': return abrirNota(factura)
-    case 'anular':
-      enBaja.value = factura
-      return
-    case 'eliminar': return eliminarUna(factura)
-  }
-}
 
 watch(filtros, debounce(alInicio), { deep: true })
 
@@ -393,12 +261,12 @@ onMounted(() => {
   const ids = String(route.query.ordenes || '').split(',').filter(Boolean)
   if (!ids.length) return
   router.replace({ query: {} })
-  abrirEmision(ids)
+  panel.emitirFactura(ids)
 })
 onUnmounted(() => {
   window.removeEventListener('wss-reload-invoices', recargar)
   window.removeEventListener('wss-update-invoice-row', refrescarFila)
 })
 
-defineExpose({ nuevo: (opcion) => (opcion === EMITIR ? abrirEmision() : subir()) })
+defineExpose({ nuevo: (opcion) => (opcion === EMITIR ? panel.emitirFactura() : subir()) })
 </script>

@@ -43,7 +43,7 @@ defineProps({
   corregible: { type: Boolean, default: false },
   acciones: { type: Array, default: () => [] },  // las del menu de la fila
 })
-const emit = defineEmits(['cambiada', 'corregir', 'accion'])
+const emit = defineEmits(['corregir', 'accion'])
 
 const swal = useSwal()
 const uploads = useUploadStore()
@@ -115,7 +115,6 @@ async function leer (id) {
   try {
     const { data } = await BillingDataService.getInvoiceInfo(id)
     if (fila.value?.id !== data.id) return
-    if (factura.value && factura.value.estado_sunat !== data.estado_sunat) emit('cambiada', data)
     factura.value = data
   } catch (error) {
     if (fila.value?.id !== id || uploads.tarea('invoice', id)) return
@@ -158,15 +157,10 @@ async function ejecutar (clave) {
   ocupado.value = clave
   try {
     const resuelta = await hacer()
-    if (resuelta) aplicar(resuelta)
+    if (resuelta) factura.value = { ...factura.value, ...resuelta }
   } finally {
     ocupado.value = null
   }
   return null
-}
-
-function aplicar (resuelta) {
-  factura.value = { ...factura.value, ...resuelta }
-  emit('cambiada', resuelta)
 }
 </script>

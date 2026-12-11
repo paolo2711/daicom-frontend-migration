@@ -23,7 +23,7 @@ defineProps({
   corregible: { type: Boolean, default: false },
   acciones: { type: Array, default: () => [] },  // las del menu de la fila
 })
-const emit = defineEmits(['cambiada', 'corregir', 'accion'])
+const emit = defineEmits(['corregir', 'accion'])
 
 const swal = useSwal()
 const uploads = useUploadStore()
@@ -54,7 +54,6 @@ async function leer (id) {
     const { data } = await BillingDataService.getDispatchGuide(id)
     if (fila.value?.id !== data.id) return
     guia.value = data
-    emit('cambiada', data)
   } catch (error) {
     if (fila.value?.id !== id || uploads.tarea('dispatchguide', id)) return
     cerrar()
@@ -82,7 +81,6 @@ async function ejecutar (clave) {
     const resuelta = await EN_EL_PANEL[clave](guia.value.id, guia.value.numero)
     if (!resuelta) return null
     guia.value = { ...guia.value, ...resuelta }
-    emit('cambiada', resuelta)
   } finally {
     ocupado.value = null
   }

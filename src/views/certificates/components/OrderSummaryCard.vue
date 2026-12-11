@@ -45,21 +45,20 @@
 
         <div v-else-if="facturas.length">
           <v-sheet v-for="inv in facturasVisibles" :key="inv.id" border rounded
-                   class="d-flex align-center justify-space-between bg-transparent pa-2 mb-1"
-                   :class="{ 'fila-con-doc': inv.pdf_url }"
-                   :title="inv.pdf_url ? 'Ver comprobante' : ''"
-                   @click="abrirDoc(inv.pdf_url)">
-            <div class="d-flex flex-column">
-              <span class="text-body-2 font-weight-bold">{{ inv.invoice_number || 'Sin número' }}</span>
-              <span class="text-caption text-medium-emphasis">{{ fechaCorta(inv.invoice_date) || 'Sin fecha' }}</span>
-              <span v-if="vencimiento(inv)" class="text-caption text-medium-emphasis">{{ vencimiento(inv) }}</span>
-            </div>
-            <div class="d-flex align-center">
-              <span class="text-body-2 font-weight-bold mr-2">{{ monto(inv.amount, inv.currency) }}</span>
-              <v-icon size="small" :color="inv.pdf_url ? 'primary' : 'grey'">
-                {{ inv.pdf_url ? 'mdi-file-eye' : 'mdi-file-hidden' }}
-              </v-icon>
-            </div>
+                   class="d-flex align-center bg-transparent mb-1">
+            <component :is="inv.pdf_url ? 'a' : 'div'" v-bind="enlaceA(inv.pdf_url)"
+                       class="principal d-flex align-center justify-space-between pa-2">
+              <div class="d-flex flex-column">
+                <span class="text-body-2 font-weight-bold">{{ inv.invoice_number || 'Sin número' }}</span>
+                <span class="text-caption text-medium-emphasis">{{ fechaCorta(inv.invoice_date) || 'Sin fecha' }}</span>
+                <span v-if="vencimiento(inv)" class="text-caption text-medium-emphasis">{{ vencimiento(inv) }}</span>
+                <span v-if="!inv.pdf_url" class="text-caption text-medium-emphasis">Sin PDF</span>
+              </div>
+              <span class="text-body-2 font-weight-bold">{{ monto(inv.amount, inv.currency) }}</span>
+            </component>
+            <v-btn v-if="panel.puedeVer && inv.es_fiscal" icon="mdi-information" variant="text" size="small"
+                   density="comfortable" color="primary" class="mr-1" :title="VER_INFORMACION"
+                   :aria-label="`${VER_INFORMACION} de ${inv.invoice_number}`" @click="panel.abrir('invoice', inv.id)" />
           </v-sheet>
 
           <v-btn v-if="facturas.length > VISIBLES" variant="text" size="small" block
@@ -85,24 +84,18 @@
         </div>
 
         <div v-if="abonos.length">
-          <v-sheet v-for="pay in abonosVisibles" :key="pay.id" border rounded
-                   class="d-flex align-center justify-space-between bg-transparent pa-2 mb-1"
-                   :class="{ 'fila-con-doc': pay.payment_proof }"
-                   :title="pay.payment_proof ? 'Ver comprobante' : ''"
-                   @click="abrirDoc(pay.payment_proof)">
-            <div class="d-flex align-center">
-              <v-icon size="small" class="mr-2 text-medium-emphasis">{{ formaDePago(pay).icono }}</v-icon>
-              <div class="d-flex flex-column">
-                <span class="text-body-2 font-weight-bold">{{ formaDePago(pay).texto }}</span>
-                <span class="text-caption text-medium-emphasis">{{ fechaCorta(pay.payment_date) }}</span>
+          <v-sheet v-for="pay in abonosVisibles" :key="pay.id" border rounded class="bg-transparent mb-1">
+            <component :is="pay.payment_proof ? 'a' : 'div'" v-bind="enlaceA(pay.payment_proof)"
+                       class="principal d-flex align-center justify-space-between pa-2">
+              <div class="d-flex align-center">
+                <v-icon size="small" class="mr-2 text-medium-emphasis">{{ formaDePago(pay).icono }}</v-icon>
+                <div class="d-flex flex-column">
+                  <span class="text-body-2 font-weight-bold">{{ formaDePago(pay).texto }}</span>
+                  <span class="text-caption text-medium-emphasis">{{ fechaCorta(pay.payment_date) }}</span>
+                </div>
               </div>
-            </div>
-            <div class="d-flex align-center">
-              <span class="text-body-2 font-weight-bold text-success mr-2">{{ monto(pay.amount, pay.currency) }}</span>
-              <v-icon size="small" :color="pay.payment_proof ? 'primary' : 'grey'">
-                {{ pay.payment_proof ? 'mdi-file-eye' : 'mdi-file-hidden' }}
-              </v-icon>
-            </div>
+              <span class="text-body-2 font-weight-bold text-success">{{ monto(pay.amount, pay.currency) }}</span>
+            </component>
           </v-sheet>
 
           <v-btn v-if="abonos.length > VISIBLES" variant="text" size="small" block
@@ -148,7 +141,9 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useBillingPanel } from '@/composables/useBillingPanel'
 import OrderDataService from '@/services/orders/orderDataService.js'
+import { VER_INFORMACION } from '@/utils/billing/acciones'
 import { fechaCorta } from '@/utils/dates'
 import { formaDePago } from '@/utils/billing/facturas'
 import { monto } from '@/utils/money'
@@ -161,6 +156,8 @@ const props = defineProps({
 
 defineEmits(['cerrar-tarjeta', 'seleccionar-orden'])
 const router = useRouter()
+
+const panel = useBillingPanel()
 
 const loading = ref(true)
 const orderData = ref({})
@@ -195,7 +192,7 @@ const totalPorMoneda = computed(() => {
   return Object.entries(porMoneda).map(([currency, total]) => ({ currency, monto: total }))
 })
 
-const abrirDoc = (url) => { if (url) window.open(url, '_blank') }
+const enlaceA = (url) => url ? { href: url, target: '_blank', rel: 'noopener', title: 'Ver comprobante' } : {}
 
 const irAOrden = () => {
   router.push({ path: '/orders', query: { buscar_orden: props.orderNumber } }).catch(()=>{})
@@ -203,10 +200,14 @@ const irAOrden = () => {
 </script>
 
 <style scoped>
-.fila-con-doc {
-  cursor: pointer;
+.principal {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: inherit;
 }
-.fila-con-doc:hover {
-  border-color: rgb(var(--v-theme-primary));
+a.principal:hover {
+  background: rgba(var(--v-theme-on-surface), 0.04);
 }
 </style>

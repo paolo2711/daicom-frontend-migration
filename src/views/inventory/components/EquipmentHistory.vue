@@ -42,18 +42,16 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Swal from 'sweetalert2'
-import { usePermissions } from '@/composables/usePermissions'
+import { VISTA, usePermissions } from '@/composables/usePermissions'
 import InventoryDataService from '@/services/inventory/inventoryDataService'
 import { fechaCorta } from '@/utils/dates'
 import { mensajeDeError } from '@/utils/errors'
 import { ESTADOS_ALQUILER, FECHAS_ALQUILER } from '@/utils/orders/alquiler'
 
-// La vista de Ordenes (2) del menu: sin ella, el numero de la orden no lleva a Alquileres.
-const VISTA_ORDENES = 2
-
 const router = useRouter()
 const { hasView } = usePermissions()
-const puedeVerOrdenes = hasView(VISTA_ORDENES)
+// Sin la vista de Ordenes, el numero de la orden no lleva a Alquileres.
+const puedeVerOrdenes = hasView(VISTA.ORDENES)
 
 const dialog = ref(false)
 const equipo = ref(null)

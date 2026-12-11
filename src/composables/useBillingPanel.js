@@ -1,4 +1,5 @@
 import { inject, provide, watch } from 'vue'
+import { VISTA, usePermissions } from '@/composables/usePermissions'
 
 const CLAVE = Symbol('panelDeFacturacion')
 const PANEL = { invoice: 'facturas', creditnote: 'facturas', dispatchguide: 'guias' }
@@ -20,6 +21,8 @@ export function provideBillingPanel (paneles) {
     emitirFactura: (ordenIds = []) => llamar('facturas', 'emitir', ordenIds),
     emitirGuia: (ordenIds = []) => llamar('guias', 'emitir', ordenIds),
     alMostrar,
+    // El panel trae anular y nota: fuera de Facturacion se ofrece solo a quien tiene esa vista.
+    puedeVer: usePermissions().hasView(VISTA.FACTURACION),
   })
 }
 

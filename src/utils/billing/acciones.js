@@ -11,10 +11,12 @@ const delFormato = (vigente) => (comprobante) => mismoFormato(comprobante.schema
 // Las que SUNAT tiene o pudo tener se anulan dando la baja en SOL; la que no llego, solo en la app.
 const SE_ANULAN = [ACEPTADA, POR_ENVIAR, REVISAR]
 
+export const VER_INFORMACION = 'Ver información'
+
 export const ACCIONES_GUIA = [
   {
     clave: 'info', grupo: 'ver', varios: false,
-    icono: 'mdi-information-outline', texto: 'Ver información',
+    icono: 'mdi-information-outline', texto: VER_INFORMACION,
   },
   ...accionesDelPdf(guia => guia.pdf),
   {
@@ -56,7 +58,7 @@ const emitida = ([factura]) => factura.origen === ORIGEN.APP
 export const ACCIONES_FACTURA = [
   {
     clave: 'info', grupo: 'ver', varios: false,
-    icono: 'mdi-information-outline', texto: 'Ver información',
+    icono: 'mdi-information-outline', texto: VER_INFORMACION,
     visible: ([factura]) => factura.es_fiscal,
   },
   ...accionesDelPdf(factura => factura.pdf_url),

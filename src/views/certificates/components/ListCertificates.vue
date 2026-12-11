@@ -468,7 +468,7 @@ const BatchActionModal = defineAsyncComponent(() => import('./BatchActionModal.v
 
 const appStore = useAppStore()
 const { estadoSubida, confirmarFila } = useUploadState()
-const { hasAction } = usePermissions()
+const permisos = usePermissions()
 
 // ─── Template refs ────────────────────────────────────────────────────────────
 const certificateModal     = ref(null)
@@ -540,18 +540,14 @@ const menu_abierto_id = ref(null)
 const orden_resonancia = ref(null)
 
 // ─── Permisos ─────────────────────────────────────────────────────────────────
-const is_admin                = ref(false)
-const user_permissions        = ref([])
-const permiso_resumen         = ref(false)
+const permiso_resumen = computed(() => permisos.puede('servicios.ver'))
 
-const accionesDe = (certs) => accionesPara(ACCIONES_CERTIFICADO, certs, hasAction)
+const accionesDe = (certs) => accionesPara(ACCIONES_CERTIFICADO, certs)
 
 // Los botones de Excel y QR de la fila siguen las reglas del menu.
 const puede = (clave, cert) => accionesDe([cert]).some(a => a.clave === clave && !a.disabled)
 //permisos pildora
-const ver_bandeja_firmas = computed(() => {
-  return is_admin.value || user_permissions.value.includes(1001) || user_permissions.value.includes(1005)
-})
+const ver_bandeja_firmas = computed(() => permisos.puede('certificados.firmar', 'certificados.solicitar_firma'))
 
 // ─── Headers de la tabla ──────────────────────────────────────────────────────
 // Vuetify 3: "title" en lugar de "text", "key" en lugar de "value"
@@ -621,12 +617,7 @@ defineExpose({
 
 // ─── Lifecycle ────────────────────────────────────────────────────────────────
 onMounted(() => {
-  retrieveAllCertificates() 
-  const user = JSON.parse(localStorage.getItem('user')) || {}
-  
-  is_admin.value         = user.kind !== undefined && user.kind < 1
-  user_permissions.value = user.action_permissions || []
-  permiso_resumen.value         = is_admin.value || user_permissions.value.includes(1002)
+  retrieveAllCertificates()
 
   window.addEventListener('wss-reload-certificates', recargarPorWebSocket)
   window.addEventListener('wss-update-row',       fetchAndInjectSingleCert)

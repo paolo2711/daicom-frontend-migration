@@ -43,6 +43,7 @@ import EventToastStack from '@/components/commonComponents/EventToastStack.vue'
 import CertificateDataService from '@/services/certificates/certificateDataService.js'
 import { useStatusStore } from '@/stores/statusStore'
 import { useAuthStore } from '@/stores/authStore'
+import { usePermissions } from '@/composables/usePermissions'
 import { flushQueuedToast } from '@/services/notifications/eventToasts'
 import { enElServidor } from '@/utils/uploadTasks'
 
@@ -70,6 +71,7 @@ const cerrarSocket = () => {
 }
 
 const appStore = useAppStore()
+const { puede } = usePermissions()
 const uploadStore = useUploadStore()
 const statusStore = useStatusStore()
 
@@ -129,20 +131,11 @@ onMounted(() => {
   // Si veniamos de una recarga forzada por el admin, ahora si mostramos el aviso.
   flushQueuedToast()
 
-  // Consultar métricas iniciales si el usuario tiene permiso de firmar (Permiso 10)
-  const userStr = localStorage.getItem('user')
-  if (userStr) {
-    const userObj = JSON.parse(userStr)
-    const permissions = userObj.action_permissions || []
-    const isAdmin = userObj.kind !== undefined && userObj.kind < 1
-    
-    if (isAdmin || permissions.includes(1001)) {
-      CertificateDataService.getPendingSignaturesSummary()
-        .then(response => {
-          appStore.setPendingSignaturesCount(response.data.pending_signatures)
-        })
-        .catch(() => {}) // Fallo silencioso, no rompemos la UI si la red cae
-    }
+  useAuthStore().refrescarPermisos()
+  if (puede('certificados.firmar')) {
+    CertificateDataService.getPendingSignaturesSummary()
+      .then(response => appStore.setPendingSignaturesCount(response.data.pending_signatures))
+      .catch(() => {})
   }
 })
 

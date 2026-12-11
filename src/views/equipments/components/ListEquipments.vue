@@ -104,7 +104,6 @@ import { useCatalogActions } from '@/composables/useCatalogActions'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePermissions } from '@/composables/usePermissions'
 import { usePage } from '@/composables/usePage'
-import { EDITAR_CATALOGO } from '@/utils/equipments/catalogo'
 import { debounce } from '@/utils/debounce'
 import { mensajeDeError } from '@/utils/errors'
 import { leerPagina } from '@/utils/pagination'
@@ -121,7 +120,7 @@ const preciosModalRef = ref(null)
 const descargaModalRef = ref(null)
 
 // Ver el catalogo es para todos; cambiarlo, con el permiso.
-const puedeEditar = usePermissions().hasAction(EDITAR_CATALOGO)
+const puedeEditar = usePermissions().puede('catalogo.editar')
 
 const headers = [
   { title: 'Equipo', key: 'nombre_tecnico', sortable: false },

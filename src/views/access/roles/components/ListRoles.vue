@@ -54,7 +54,7 @@
     </table-loading-overlay>
 
     <template #lado>
-      <panel-role-permissions ref="panel" :rol="foco" @cerrar="elegir(null)" />
+      <panel-role-permissions ref="panel" :rol="foco" @cerrar="elegir(null)" @guardado="retrieveAllRoles" />
     </template>
   </resizable-split>
 
@@ -80,6 +80,7 @@ import { accionesPara } from '@/utils/actions'
 import { mensajeDeError } from '@/utils/errors'
 import { primeraPagina } from '@/utils/pagination'
 import { ACCIONES_ROL } from '@/utils/roles/acciones'
+import { conAdministrador } from '@/utils/users/roles'
 import { contieneSinTildes } from '@/utils/text'
 
 const RoleFormDialog = defineAsyncComponent(() => import('@/views/access/roles/components/RoleFormDialog.vue'))
@@ -115,7 +116,7 @@ async function elegir (rol) {
 const retrieveAllRoles = () => {
   loading.value = true
   RoleDataService.getAll().then((res) => {
-    roles.value = res.data.map(RoleMappers.fullMap)
+    roles.value = conAdministrador(res.data.map(RoleMappers.fullMap))
     // El elegido sigue elegido con lo que trajo la recarga (su nombre nuevo).
     if (foco.value) foco.value = roles.value.find(r => r.id === foco.value.id) ?? null
   }).catch((err) => {
@@ -127,7 +128,7 @@ const retrieveAllRoles = () => {
 
 const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(roles)
 const { confirmarYLlamar } = useActionCall()
-const accionesDe = (filas) => accionesPara(ACCIONES_ROL, filas, () => true)
+const accionesDe = (filas) => accionesPara(ACCIONES_ROL, filas)
 
 async function ejecutarAccion (clave, [rol]) {
   switch (clave) {

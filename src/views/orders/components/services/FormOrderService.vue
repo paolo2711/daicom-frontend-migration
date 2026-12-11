@@ -93,7 +93,6 @@ import { useRowErrors } from '@/composables/useRowErrors'
 import { useRowDrag } from '@/composables/useRowDrag'
 import { copiarDebajo } from '@/utils/lists'
 import { usePermissions } from '@/composables/usePermissions'
-import { EDITAR_CATALOGO } from '@/utils/equipments/catalogo'
 import { leerPagina, porPagina } from '@/utils/pagination'
 import { equipoDeServicio } from '@/utils/orders/orderDefaults'
 
@@ -130,7 +129,7 @@ const buscador = ref(null)
 const buscado = ref(null)
 const equipoMaestroModalRef = ref(null)
 // Un equipo nuevo en el catalogo es parte de editarlo: sin el permiso, se pide a quien lo tenga.
-const puedeCrearEquipo = usePermissions().hasAction(EDITAR_CATALOGO)
+const puedeCrearEquipo = usePermissions().puede('catalogo.editar')
 
 watch(equipments, (val) => { emit('update-list', val) }, { deep: true })
 

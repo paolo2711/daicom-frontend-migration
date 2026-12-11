@@ -73,7 +73,7 @@ import { CAMPO_DE_FORMULARIO } from '@/utils/fields'
 
 const appStore = useAppStore()
 const authStore = useAuthStore()
-const { roleName: rol } = usePermissions()
+const { rolNombre: rol } = usePermissions()
 
 const { datos, cambiado, fijar, deshacer } = useUnsavedChanges({
   username: '', first_name: '', last_name: '', email: '', signature_image: '',

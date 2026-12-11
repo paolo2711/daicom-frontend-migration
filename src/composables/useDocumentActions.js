@@ -14,7 +14,7 @@ export function useDocumentActions(lista, { editar, usarDePlantilla, crearOrden 
   const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(lista)
   const delPdf = usePdfActions()
 
-  const accionesDe = (documentos) => accionesPara(ACCIONES_DOCUMENTO, documentos, () => true)
+  const accionesDe = (documentos) => accionesPara(ACCIONES_DOCUMENTO, documentos)
 
   async function anular (documento) {
     const { isConfirmed } = await swal.fire({

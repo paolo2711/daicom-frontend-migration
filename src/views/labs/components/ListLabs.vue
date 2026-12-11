@@ -50,6 +50,7 @@
 
 <script setup>
 import { ref, onMounted, defineAsyncComponent } from 'vue'
+import { usePermissions } from '@/composables/usePermissions'
 
 import LabDataService from '@/services/labs/labDataService'
 import LabMappers from '@/mappers/labMappers'
@@ -67,10 +68,11 @@ import { leerPagina } from '@/utils/pagination'
 const LabFormDialog = defineAsyncComponent(() => import('@/views/labs/components/LabFormDialog.vue'))
 
 
+const puedeCambiar = usePermissions().puede('laboratorios.editar', 'laboratorios.eliminar')
 const headers = [
   { title: 'Nombre', key: 'name', align: 'start', width: '50%' },
   { title: 'Código', key: 'code', sortable: false, width: '30%' },
-  { title: 'Opciones', key: 'acciones', sortable: false, align: 'center', width: '20%' },
+  ...(puedeCambiar ? [{ title: 'Opciones', key: 'acciones', sortable: false, align: 'center', width: '20%' }] : []),
 ]
 
 const labs = ref([])
@@ -107,7 +109,7 @@ const openEditDialog = (lab) => {
 
 const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(labs)
 const { confirmarYLlamar } = useActionCall()
-const accionesDe = (filas) => accionesPara(ACCIONES_LABORATORIO, filas, () => true)
+const accionesDe = (filas) => accionesPara(ACCIONES_LABORATORIO, filas)
 
 async function ejecutarAccion (clave, [lab]) {
   switch (clave) {

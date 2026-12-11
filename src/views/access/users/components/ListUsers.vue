@@ -12,11 +12,11 @@
         style="max-width: 18.75rem;"
       />
       <v-select
-        v-model="filtros.kind"
+        v-model="filtros.rol"
         :items="roles"
         item-title="name"
         item-value="id"
-        :item-props="propsDeRol(isSuperAdmin, 'Solo los ve un administrador')"
+        :item-props="propsDeRol(esAdmin, 'Solo los ve un administrador')"
         label="Rol"
         clearable
         hide-details
@@ -90,7 +90,7 @@ import { debounce } from '@/utils/debounce'
 import { mensajeDeError } from '@/utils/errors'
 import { leerPagina, porPagina } from '@/utils/pagination'
 import { ACCIONES_USUARIO } from '@/utils/users/acciones'
-import { propsDeRol } from '@/utils/users/roles'
+import { camposDeRol, conAdministrador, propsDeRol } from '@/utils/users/roles'
 
 const UserFormDialog = defineAsyncComponent(() => import('@/views/access/users/components/UserFormDialog.vue'))
 
@@ -99,21 +99,21 @@ const headers = [
   { title: 'Nombre', key: 'first_name', sortable: false },
   { title: 'Apellidos', key: 'last_name', sortable: false },
   { title: 'Correo', key: 'email', sortable: false },
-  { title: 'Rol', key: 'kind_description', sortable: false },
+  { title: 'Rol', key: 'rol_nombre', sortable: false },
   { title: 'Opciones', key: 'acciones', align: 'center', sortable: false },
 ]
 
 const users = ref([])
 const total_users = ref(0)
 const loading = ref(false)
-const filtros = ref({ search: '', kind: null })
+const filtros = ref({ search: '', rol: null })
 const { opciones: options, alInicio } = usePage(() => retrieveAllUsers())
 
 // Los roles del filtro, que el formulario usa tambien.
 const roles = ref([])
-const { isSuperAdmin } = usePermissions()
+const { esAdmin } = usePermissions()
 const cargarRoles = () => RoleDataService.getAll().then((res) => {
-  roles.value = res.data.map(RoleMappers.fullMap)
+  roles.value = conAdministrador(res.data.map(RoleMappers.fullMap))
 }).catch((err) => {
   Swal.fire({ icon: 'error', title: 'Error', text: mensajeDeError(err, 'No se pudieron leer los roles.') })
 })
@@ -128,7 +128,9 @@ const retrieveAllUsers = () => {
   loading.value = true
   const token = beginLoad()
   const pagina = porPagina(options.value.page, options.value.itemsPerPage)
-  UserDataService.getFiltered({ ...filtros.value, ...pagina }).then((res) => {
+  const { search, rol } = filtros.value
+  const porRol = rol == null ? {} : camposDeRol(rol)
+  UserDataService.getFiltered({ search, ...porRol, ...pagina }).then((res) => {
     if (!isLatestLoad(token)) return
     const leida = leerPagina(res.data)
     users.value = leida.filas.map(UserMappers.getMap)
@@ -144,7 +146,7 @@ watch(filtros, debounce(alInicio), { deep: true })
 
 const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(users)
 const { confirmarYLlamar } = useActionCall()
-const accionesDe = (filas) => accionesPara(ACCIONES_USUARIO, filas, () => true)
+const accionesDe = (filas) => accionesPara(ACCIONES_USUARIO, filas)
 
 async function ejecutarAccion (clave, [usuario]) {
   switch (clave) {

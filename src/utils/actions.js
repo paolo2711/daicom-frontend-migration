@@ -1,4 +1,6 @@
 import { OTRA_PESTANA, SE_IMPRIME_AQUI } from '@/utils/pdf'
+import { useAuthStore } from '@/stores/authStore'
+import { permisosDe } from '@/utils/permissions'
 
 // Una lista de acciones de pantalla (certificados, ordenes...) aplicada a las
 // filas sobre las que se va a actuar, lista para la barra de seleccion y el
@@ -40,10 +42,13 @@ export const usarComoPlantilla = (sirve) => ({
 
 const valor = (campo, filas) => (typeof campo === 'function' ? campo(filas) : campo)
 
-export function accionesPara(lista, filas, tienePermiso) {
+// `permiso`: un codigo del catalogo, varios (alcanza uno) o una funcion de las filas que los devuelve.
+export function accionesPara(lista, filas) {
   if (!filas.length) return []
+  const { puede } = permisosDe(useAuthStore().user)
   return lista
-    .filter(a => (!a.permiso || tienePermiso(a.permiso)) && (!a.visible || a.visible(filas)))
+    .filter(a => (!a.permiso || puede(...[].concat(valor(a.permiso, filas))))
+      && (!a.visible || a.visible(filas)))
     .map(a => ({
       clave: a.clave,
       grupo: a.grupo,

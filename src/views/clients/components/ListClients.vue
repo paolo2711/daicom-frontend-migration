@@ -78,6 +78,7 @@
 
 <script setup>
 import { ref, onMounted, defineAsyncComponent } from 'vue'
+import { usePermissions } from '@/composables/usePermissions'
 
 import ClientDataService from '@/services/clients/clientDataService'
 import ClientMappers from '@/mappers/clientMappers'
@@ -96,12 +97,13 @@ import { leerPagina } from '@/utils/pagination'
 const ClientFormDialog = defineAsyncComponent(() => import('@/views/clients/components/ClientFormDialog.vue'))
 
 
+const puedeCambiar = usePermissions().puede('clientes.editar', 'clientes.eliminar')
 const headers = [
   { title: 'Razón social', key: 'name', align: 'start' },
   { title: 'Tipo Doc.', key: 'documentType_name', sortable: false },
   { title: 'N° Documento', key: 'document', sortable: false },
   { title: 'Dirección', key: 'address', sortable: false },
-  { title: 'Opciones', key: 'acciones', align: 'center', sortable: false },
+  ...(puedeCambiar ? [{ title: 'Opciones', key: 'acciones', align: 'center', sortable: false }] : []),
 ]
 
 const clients = ref([])
@@ -142,7 +144,7 @@ const openEditDialog = (client) => {
 
 const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(clients)
 const { confirmarYLlamar } = useActionCall()
-const accionesDe = (filas) => accionesPara(ACCIONES_CLIENTE, filas, () => true)
+const accionesDe = (filas) => accionesPara(ACCIONES_CLIENTE, filas)
 
 async function ejecutarAccion (clave, [cliente]) {
   switch (clave) {

@@ -57,8 +57,22 @@ export const useAuthStore = defineStore('auth', {
 
     // Cambia el usuario guardado sin volver a entrar: las subidas y los avisos lo leen de aca.
     cambiarUsuario(username) {
+      this.guardar({ username });
+    },
+
+    // Al abrir la app y cuando el back avisa que cambio su rol.
+    async refrescarPermisos() {
+      try {
+        const { data } = await AuthService.permisos();
+        this.guardar({ es_admin: data.es_admin, rol_nombre: data.rol_nombre, codigos: data.codigos });
+      } catch {
+        /* sin red quedan los que tenia */
+      }
+    },
+
+    guardar(campos) {
       if (!this.user) return;
-      this.user = { ...this.user, username };
+      this.user = { ...this.user, ...campos };
       localStorage.setItem('user', JSON.stringify(this.user));
     },
 
@@ -69,7 +83,6 @@ export const useAuthStore = defineStore('auth', {
       sesionCerrandose = true;
       try {
         localStorage.removeItem('user');
-        localStorage.removeItem('permissions');
       } catch {
         /* sin almacenamiento no hay nada que borrar */
       }

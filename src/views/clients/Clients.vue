@@ -10,7 +10,7 @@
 
           <v-spacer></v-spacer>
 
-          <div class="d-flex align-center flex-wrap ga-3">
+          <div v-if="puede('clientes.crear')" class="d-flex align-center flex-wrap ga-3">
             <div style="min-width: 340px;">
               <div class="d-flex align-center">
                 <v-text-field
@@ -49,7 +49,9 @@
 import { ref } from 'vue'
 import ListClients from '@/views/clients/components/ListClients.vue'
 import { useClientLookup } from '@/composables/useClientLookup'
+import { usePermissions } from '@/composables/usePermissions'
 
+const { puede } = usePermissions()
 const listaDeClientes = ref(null)
 
 const documentoBuscar = ref('')

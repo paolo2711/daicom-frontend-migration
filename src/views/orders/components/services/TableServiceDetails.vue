@@ -135,7 +135,6 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { usePermissions } from '@/composables/usePermissions'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useRowSelection } from '@/composables/useRowSelection'
 import { useCertificateActions } from '@/composables/useCertificateActions'
@@ -168,7 +167,6 @@ const emit = defineEmits(['editar', 'edit-certificate', 'accion-certificados', '
 const seleccion = defineModel('seleccion', { type: Array, required: true })
 
 const router = useRouter()
-const { hasAction } = usePermissions()
 const { opciones } = useOrderServices()
 
 const certificados = computed(() => certificadosDe(props.order.items))
@@ -182,19 +180,19 @@ const { estaMarcada, todasMarcadas, algunasMarcadas, marcarTodas, alternar, alCl
 // Las de certificados, mas las que solo tienen sentido dentro de una orden.
 const ACCIONES_EQUIPO = [
   {
-    clave: 'ir', grupo: 'ver', varios: false,
+    clave: 'ir', grupo: 'ver', varios: false, permiso: 'certificados.ver',
     icono: 'mdi-open-in-new', texto: 'Ir al certificado',
     visible: algunoVivo,
   },
   ...ACCIONES_CERTIFICADO,
   {
-    clave: 'desvincular', grupo: 'peligro', varios: true,
+    clave: 'desvincular', grupo: 'peligro', varios: true, permiso: 'certificados.editar',
     icono: 'mdi-link-variant-off', texto: 'Desvincular de la orden',
     visible: algunoVivo,
   },
 ]
-const accionesDe = (certs) => accionesPara(ACCIONES_EQUIPO, certs, hasAction)
-const accionesDeLinea = (lineas) => accionesPara(ACCIONES_LINEA, lineas, hasAction)
+const accionesDe = (certs) => accionesPara(ACCIONES_EQUIPO, certs)
+const accionesDeLinea = (lineas) => accionesPara(ACCIONES_LINEA, lineas)
 const accionesDeLaFila = (linea) => (linea.certificate ? accionesDe([linea.certificate]) : accionesDeLinea([linea]))
 
 // El menu de un marcado es de todos los marcados; el de otro, solo de ese y

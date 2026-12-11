@@ -21,6 +21,18 @@ class RoleDataService {
         });
     }
 
+    catalogo() {
+        return axios.get('roles/catalogo', {
+            headers: authHeader()
+        });
+    }
+
+    cambiarPermisos(id, codigos) {
+        return axios.patch(`roles/${id}`, { codigos }, {
+            headers: authHeader()
+        });
+    }
+
     delete(id) {
         return axios.delete(`roles/${id}`, {
             headers: authHeader()

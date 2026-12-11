@@ -36,22 +36,22 @@ export const ACCIONES_ALQUILER = [
     icono: 'mdi-eye', texto: 'Ver equipo',
   },
   {
-    clave: 'inicio', grupo: 'trabajo', varios: true,
+    clave: 'inicio', grupo: 'trabajo', varios: true, permiso: 'alquileres.editar',
     icono: 'mdi-calendar-start', texto: 'Registrar inicio',
     visible: algunoEn('reservado'),
   },
   {
-    clave: 'devolucion', grupo: 'trabajo', varios: true,
+    clave: 'devolucion', grupo: 'trabajo', varios: true, permiso: 'alquileres.editar',
     icono: 'mdi-calendar-check', texto: 'Registrar devolución',
     visible: algunoEn('en_obra'),
   },
   {
-    clave: 'deshacer-devolucion', grupo: 'trabajo', varios: true,
+    clave: 'deshacer-devolucion', grupo: 'trabajo', varios: true, permiso: 'alquileres.editar',
     icono: 'mdi-undo', texto: 'Deshacer devolución',
     visible: algunoEn('devuelto'),
   },
   {
-    clave: 'quitar', grupo: 'peligro', varios: true,
+    clave: 'quitar', grupo: 'peligro', varios: true, permiso: 'alquileres.editar',
     icono: 'mdi-minus-circle-outline', texto: 'Quitar de la orden',
     visible: algunoEn('reservado'),
   },

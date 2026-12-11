@@ -1,5 +1,5 @@
 import { inject, provide, watch } from 'vue'
-import { VISTA, usePermissions } from '@/composables/usePermissions'
+import { usePermissions } from '@/composables/usePermissions'
 
 const CLAVE = Symbol('panelDeFacturacion')
 const PANEL = { invoice: 'facturas', creditnote: 'facturas', dispatchguide: 'guias' }
@@ -7,6 +7,7 @@ const PANEL = { invoice: 'facturas', creditnote: 'facturas', dispatchguide: 'gui
 // El panel de un comprobante y sus acciones (GlobalPanelInvoice y GlobalPanelDispatchGuide), montados una vez en el layout.
 // Cargan aparte: lo que se pide antes espera a que esten.
 export function provideBillingPanel (paneles) {
+  const { puedeIr } = usePermissions()
   const listos = Object.fromEntries(Object.entries(paneles).map(([nombre, panel]) => [nombre, new Promise((resolve) => {
     watch(panel, (montado) => montado && resolve(montado), { immediate: true })
   })]))
@@ -21,8 +22,8 @@ export function provideBillingPanel (paneles) {
     emitirFactura: (ordenIds = []) => llamar('facturas', 'emitir', ordenIds),
     emitirGuia: (ordenIds = []) => llamar('guias', 'emitir', ordenIds),
     alMostrar,
-    // El panel trae anular y nota: fuera de Facturacion se ofrece solo a quien tiene esa vista.
-    puedeVer: usePermissions().hasView(VISTA.FACTURACION),
+    // Fuera de Facturacion, el panel se ofrece solo a quien puede abrir Facturas.
+    get puedeVer () { return puedeIr({ name: 'billing-invoices' }) },
   })
 }
 

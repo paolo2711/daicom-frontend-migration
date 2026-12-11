@@ -18,7 +18,7 @@
 
           <v-spacer />
 
-          <v-menu v-if="route.meta.nuevo?.opciones" location="bottom end" offset="6">
+          <v-menu v-if="opciones.length" location="bottom end" offset="6">
             <template #activator="{ props: menu }">
               <v-btn v-bind="menu" color="primary" class="mr-4" variant="flat"
                      :prepend-icon="route.meta.nuevo.icono" append-icon="mdi-chevron-down">
@@ -26,7 +26,7 @@
               </v-btn>
             </template>
             <v-list density="comfortable" class="elevation-4 border rounded-lg bg-surface py-1" nav>
-              <v-list-item v-for="opcion in route.meta.nuevo.opciones" :key="opcion.valor"
+              <v-list-item v-for="opcion in opciones" :key="opcion.valor"
                            :title="opcion.texto" :subtitle="opcion.detalle" @click="pestana?.nuevo(opcion.valor)">
                 <template #prepend>
                   <v-avatar color="primary" variant="tonal" rounded="lg" size="small" class="mr-1">
@@ -36,7 +36,7 @@
               </v-list-item>
             </v-list>
           </v-menu>
-          <v-btn v-else-if="route.meta.nuevo" color="primary" class="mr-4" variant="flat"
+          <v-btn v-else-if="route.meta.nuevo && !route.meta.nuevo.opciones && puede(route.meta.nuevo.permiso)" color="primary" class="mr-4" variant="flat"
                  :prepend-icon="route.meta.nuevo.icono" @click="pestana?.nuevo()">
             {{ route.meta.nuevo.texto }}
           </v-btn>
@@ -51,8 +51,9 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { usePermissions } from '@/composables/usePermissions'
 import { esBeta } from '@/utils/beta'
 
 // Una pantalla de pestañas: cada pestaña es una ruta hija de `padre` (sin las beta, si el router las saco),
@@ -64,6 +65,11 @@ const props = defineProps({
 })
 
 const route = useRoute()
-const pestanas = useRouter().getRoutes().find(r => r.name === props.padre).children
+const { puede, puedeIr } = usePermissions()
+const hijas = useRouter().getRoutes().find(r => r.name === props.padre).children
+const pestanas = computed(() => hijas.filter(p => puedeIr({ name: p.name })))
 const pestana = ref(null)
+// Cada opcion del boton pide la suya; sin `permiso` en la opcion vale el del boton.
+const opciones = computed(() => (route.meta.nuevo?.opciones || [])
+  .filter(o => puede(o.permiso || route.meta.nuevo.permiso)))
 </script>

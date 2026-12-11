@@ -22,12 +22,12 @@ export function avanceDeLinea(linea) {
 // Lo que se puede hacer con una linea sin certificado; la que lo lleva usa las de certificados.
 export const ACCIONES_LINEA = [
   {
-    clave: 'completar', grupo: 'trabajo', varios: false,
+    clave: 'completar', grupo: 'trabajo', varios: false, permiso: 'servicios.editar',
     icono: ([l]) => (l.completado ? 'mdi-progress-check' : 'mdi-check-circle-outline'),
     texto: ([l]) => (l.completado ? 'Quitar completado' : 'Marcar completado'),
   },
   {
-    clave: 'eliminar', grupo: 'peligro', varios: false,
+    clave: 'eliminar', grupo: 'peligro', varios: false, permiso: 'servicios.editar',
     icono: 'mdi-delete', texto: 'Eliminar de la orden',
   },
 ]

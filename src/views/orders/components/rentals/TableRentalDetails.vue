@@ -148,7 +148,7 @@ const { esMarcable, estaMarcada, todasMarcadas, algunasMarcadas, marcarTodas, al
   useRowSelection(marcables, seleccion)
 
 const acciones = computed(() => (anulada.value ? ACCIONES_ALQUILER.filter(a => a.grupo === 'ver') : ACCIONES_ALQUILER))
-const accionesDe = (lineas) => accionesPara(acciones.value, lineas, () => true)
+const accionesDe = (lineas) => accionesPara(acciones.value, lineas)
 
 // El menu de una marcada es de todas las marcadas; el de otra, solo de esa y sin marcarla.
 const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(filas, seleccion, { marca: false })

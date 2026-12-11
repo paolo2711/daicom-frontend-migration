@@ -16,9 +16,14 @@
       <v-btn variant="text" prepend-icon="mdi-chevron-left" :to="{ name: 'Company' }">Empresa</v-btn>
     </div>
 
-    <v-form ref="formulario" @submit.prevent>
+    <v-form ref="formulario" :disabled="!puedeEditar" @submit.prevent>
       <settings-section :titulo="seccion.titulo" :icono="seccion.icono" :cambiado="cambiado(abierta)"
-                        :guardando="guardando" @deshacer="deshacer(abierta)" @guardar="guardar">
+                        :guardando="guardando" :se-guarda="puedeEditar" @deshacer="deshacer(abierta)" @guardar="guardar">
+        <template v-if="!puedeEditar" #cabecera>
+          <span class="text-body-2 text-medium-emphasis">
+            Lo cambia quien tenga «Editar empresa», en Administración › Permisos
+          </span>
+        </template>
 
         <template v-if="abierta === 'datos'">
           <v-row dense>
@@ -49,7 +54,7 @@
               <v-text-field v-model="d.email" label="Correo" :rules="reglas.correo" v-bind="CAMPO_DE_FORMULARIO" />
             </v-col>
           </v-row>
-          <file-preview-field v-model="archivos.image" class="imagen" etiqueta="Logotipo" :actual="d.image" />
+          <file-preview-field :disabled="!puedeEditar" v-model="archivos.image" class="imagen" etiqueta="Logotipo" :actual="d.image" />
         </template>
 
         <template v-else-if="abierta === 'facturacion'">
@@ -93,15 +98,15 @@
                 <v-text-field v-model="cuenta.cci" label="CCI" v-bind="CAMPO_DE_FORMULARIO" />
               </v-col>
               <v-col cols="1" class="text-right">
-                <v-btn icon="mdi-delete" variant="text" color="red" size="small" title="Quitar la cuenta"
+                <v-btn v-if="puedeEditar" icon="mdi-delete" variant="text" color="red" size="small" title="Quitar la cuenta"
                        @click="d.bank_accounts.splice(i, 1)" />
               </v-col>
             </v-row>
           </div>
-          <div>
+          <div v-if="puedeEditar">
             <v-btn variant="tonal" prepend-icon="mdi-plus" @click="d.bank_accounts.push(cuentaVacia())">Agregar cuenta</v-btn>
           </div>
-          <file-preview-field v-model="archivos.bank_accounts_image" class="imagen" etiqueta="Imagen de las cuentas"
+          <file-preview-field :disabled="!puedeEditar" v-model="archivos.bank_accounts_image" class="imagen" etiqueta="Imagen de las cuentas"
                               :actual="d.bank_accounts_image" icono="mdi-bank-outline" />
         </template>
 
@@ -114,11 +119,11 @@
             </v-col>
           </v-row>
           <div class="archivos">
-            <file-preview-field v-model="archivos.plantilla_acr" etiqueta="Plantilla ACR (PDF, sin sello)"
+            <file-preview-field :disabled="!puedeEditar" v-model="archivos.plantilla_acr" etiqueta="Plantilla ACR (PDF, sin sello)"
                                 :actual="d.plantilla_acr" accept="application/pdf" icono="mdi-file-pdf-box" />
-            <file-preview-field v-model="archivos.plantilla_nacr" etiqueta="Plantilla NACR (PDF, sin sello)"
+            <file-preview-field :disabled="!puedeEditar" v-model="archivos.plantilla_nacr" etiqueta="Plantilla NACR (PDF, sin sello)"
                                 :actual="d.plantilla_nacr" accept="application/pdf" icono="mdi-file-pdf-box" />
-            <file-preview-field v-model="archivos.sello" etiqueta="Sello del metrólogo (PNG con fondo transparente)"
+            <file-preview-field :disabled="!puedeEditar" v-model="archivos.sello" etiqueta="Sello del metrólogo (PNG con fondo transparente)"
                                 :actual="d.sello" accept="image/png" icono="mdi-stamper" />
           </div>
         </template>
@@ -145,6 +150,7 @@ import { Toast } from '@/plugins/alerts'
 import Swal from 'sweetalert2'
 import { useAppStore } from '@/stores/appStore'
 import { useLeaveGuard, useUnsavedChanges } from '@/composables/useUnsavedChanges'
+import { usePermissions } from '@/composables/usePermissions'
 import CompanyRules from '@/validators/rules/companyRules'
 import Characters from '@/validators/commonValidators/characters'
 import CompanyDataService from '@/services/company/companyDataService'
@@ -157,6 +163,8 @@ import UbigeoField from '@/components/shared/UbigeoField.vue'
 import ThemedIllustration from '@/components/shared/ThemedIllustration.vue'
 
 const appStore = useAppStore()
+const { puede } = usePermissions()
+const puedeEditar = computed(() => puede('empresa.editar'))
 const AVISO_CORRELATIVO = 'Es el número que sale en el próximo documento: cambiarlo puede saltar o repetir números.'
 const cuentaVacia = () => ({ banco: '', moneda: 'Soles', tipo: 'Cta. corriente', numero: '', cci: '' })
 

@@ -13,9 +13,9 @@
                             @keypress="isLetterOrDigit" />
             </v-col>
             <v-col cols="12" md="6">
-              <v-autocomplete v-model="formData.kind" label="Rol (*)" :items="roles" item-title="name" item-value="id"
-                              :item-props="propsDeRol(isSuperAdmin, 'Solo un administrador puede asignarlo')"
-                              :rules="user_kind_rules" v-bind="CAMPO_DE_FORMULARIO" clearable />
+              <v-autocomplete v-model="formData.rol" label="Rol (*)" :items="roles" item-title="name" item-value="id"
+                              :item-props="propsParaAsignar(esAdmin)"
+                              :rules="user_rol_rules" v-bind="CAMPO_DE_FORMULARIO" clearable />
             </v-col>
             <v-col cols="12" md="6">
               <v-text-field v-model="formData.first_name" label="Nombre (*)" counter="120" :rules="first_name_rules"
@@ -65,7 +65,7 @@ import Characters from '@/validators/commonValidators/characters'
 import UsersRules from '@/validators/rules/usersRules'
 import { mensajeDeError } from '@/utils/errors'
 import { CAMPO_DE_FORMULARIO } from '@/utils/fields'
-import { propsDeRol } from '@/utils/users/roles'
+import { camposDeRol, propsParaAsignar } from '@/utils/users/roles'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -76,7 +76,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'reloadListComponent'])
 
 const appStore = useAppStore()
-const { isSuperAdmin } = usePermissions()
+const { esAdmin } = usePermissions()
 
 const dialogModel = computed({
   get: () => props.modelValue,
@@ -88,14 +88,14 @@ const isSending = ref(false)
 const enContrasena = ref(false)
 const aperturas = ref(0)
 
-const VACIO = { id: null, username: '', first_name: '', last_name: '', kind: null, email: '', password: '' }
+const VACIO = { id: null, username: '', first_name: '', last_name: '', rol: null, email: '', password: '' }
 const formData = reactive({ ...VACIO })
 
 const user_name_rules = UsersRules.user_name_rules()
 const first_name_rules = UsersRules.first_name_rules()
 const last_name_rules = UsersRules.last_name_rules()
 const email_rules = UsersRules.email_rules()
-const user_kind_rules = UsersRules.user_kind_rules()
+const user_rol_rules = UsersRules.user_rol_rules()
 
 const dialogTitle = computed(() => (props.user ? 'Editar usuario' : 'Nuevo usuario'))
 
@@ -111,14 +111,15 @@ const save = async () => {
   isSending.value = true
   try {
     // Al editar no viaja: la contraseña se cambia con Restablecer.
-    const { password, ...datos } = formData
+    const { password, rol, ...resto } = formData
+    const datos = { ...resto, ...camposDeRol(rol) }
     if (props.user) await UserDataService.update(formData.id, datos)
     else await UserDataService.create({ ...datos, password })
     closeDialog()
     emit('reloadListComponent')
     Swal.fire(appStore.successSavedOptions)
   } catch (e) {
-    const nombres = { email: 'Correo', username: 'Usuario', password: 'Contraseña', kind: 'Rol' }
+    const nombres = { email: 'Correo', username: 'Usuario', password: 'Contraseña', rol: 'Rol', es_admin: 'Rol' }
     Swal.fire({ ...appStore.errorSavedOptions, text: mensajeDeError(e, 'No se pudo guardar el usuario.', nombres) })
   } finally {
     isSending.value = false

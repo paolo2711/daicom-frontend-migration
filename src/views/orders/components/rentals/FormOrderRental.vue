@@ -24,7 +24,7 @@
               <v-list-item-subtitle>{{ detalleDe(item.raw) }}</v-list-item-subtitle>
             </v-list-item>
           </template>
-          <template #append>
+          <template v-if="puede('inventario.crear')" #append>
             <add-new-button texto="Nuevo equipo en el inventario" @click="nuevoEnInventario?.open()" />
           </template>
         </paginated-autocomplete>
@@ -80,6 +80,7 @@ import DetailPanel from '@/components/shared/DetailPanel.vue'
 import OptionRows from '@/components/shared/OptionRows.vue'
 import WorkspaceTabs from '@/components/shared/WorkspaceTabs.vue'
 import { useDetailOptions } from '@/composables/useDetailOptions'
+import { usePermissions } from '@/composables/usePermissions'
 import RowOrderRental from './RowOrderRental.vue'
 import PanelOrderRental from './PanelOrderRental.vue'
 import { useRowErrors } from '@/composables/useRowErrors'
@@ -94,6 +95,7 @@ const props = defineProps({
   opcionesDelPanel: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['update-list'])
+const { puede } = usePermissions()
 
 const equipments = ref([])
 const { errores, marcarErrores } = useRowErrors(equipments)

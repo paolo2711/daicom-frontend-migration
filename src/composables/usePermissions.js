@@ -1,22 +1,21 @@
-// Lectura de permisos del usuario logueado, en un solo lugar.
-// El admin (kind<1) pasa siempre. `hasAction` mira los permisos de accion
-// (banda 1000+) y `hasView` los de vista/pestana del sidebar.
-// Las vistas del menu (id de `SidebarItems.js`) que otra pantalla consulta.
-export const VISTA = { ORDENES: 2, FACTURACION: 12 }
+import { computed } from 'vue'
+import router from '@/router'
+import { useAuthStore } from '@/stores/authStore'
+import { permisosDe, rutaPermitida } from '@/utils/permissions'
 
+// Los permisos del usuario, con los codigos que dio el back.
 export function usePermissions() {
-  const user = JSON.parse(localStorage.getItem('user') || '{}')
-  const views = JSON.parse(localStorage.getItem('permissions') || '[]')
-
-  const isSuperAdmin = user.kind !== undefined && user.kind < 1
-  const acciones = user.action_permissions || []
+  const auth = useAuthStore()
+  const permisos = computed(() => permisosDe(auth.user))
+  const puede = (...codigos) => permisos.value.puede(...codigos)
+  // Un enlace a otra pantalla se muestra solo si se puede entrar a ella.
+  const puedeIr = (destino) => rutaPermitida(router.resolve(destino).matched, permisos.value)
 
   return {
-    user,
-    isSuperAdmin,
-    username: user.username || 'Usuario',
-    roleName: user.kind_description || 'Sin rol',
-    hasAction: (id) => isSuperAdmin || acciones.includes(id),
-    hasView: (id) => isSuperAdmin || views.some((p) => p.id == id),
+    puede,
+    puedeIr,
+    esAdmin: computed(() => permisos.value.esAdmin),
+    username: computed(() => auth.user?.username || 'Usuario'),
+    rolNombre: computed(() => auth.user?.rol_nombre || 'Sin rol'),
   }
 }

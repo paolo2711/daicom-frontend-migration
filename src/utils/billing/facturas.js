@@ -47,8 +47,14 @@ export const EMITIR = 'emitir'
 export const SUBIR = 'subir'
 // El boton de la pestaña Facturas: la de la app o una hecha en KeyFacil.
 export const OPCIONES_NUEVA_FACTURA = [
-  { valor: EMITIR, texto: 'Emitir factura', detalle: 'Con la serie de la app, ante SUNAT', icono: 'mdi-send-outline' },
-  { valor: SUBIR, texto: 'Subir de KeyFacil', detalle: 'Su PDF, para cobrarla', icono: 'mdi-file-upload-outline' },
+  {
+    valor: EMITIR, texto: 'Emitir factura', detalle: 'Con la serie de la app, ante SUNAT', icono: 'mdi-send-outline',
+    permiso: 'facturas.emitir',
+  },
+  {
+    valor: SUBIR, texto: 'Subir de KeyFacil', detalle: 'Su PDF, para cobrarla', icono: 'mdi-file-upload-outline',
+    permiso: 'facturas.subir',
+  },
 ]
 
 export const DETRACCION = 'DETRACCION'

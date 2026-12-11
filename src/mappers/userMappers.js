@@ -1,3 +1,5 @@
+import { rolDe } from '@/utils/users/roles'
+
 class UserMappers {
     getMap(element) {
         return {
@@ -5,8 +7,10 @@ class UserMappers {
             username: element.username,
             first_name: element.first_name,
             last_name: element.last_name,
-            kind: element.kind,
-            kind_description: element.kind_description,
+            es_admin: element.es_admin,
+            rol: element.rol,
+            rol_nombre: element.rol_nombre,
+            a_tu_alcance: element.a_tu_alcance,
             email: element.email,
         }
     }
@@ -16,7 +20,7 @@ class UserMappers {
             username: element.username,
             first_name: element.first_name,
             last_name: element.last_name,
-            kind: element.kind,
+            rol: rolDe(element),
             email: element.email,
         }
     }

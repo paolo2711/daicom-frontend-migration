@@ -10,11 +10,11 @@
             <div class="text-body-1 text-medium-emphasis">{{ hoy }} · esto es lo que tienes para hoy.</div>
             <div class="d-flex align-center flex-wrap ga-2 mt-2">
               <v-chip variant="tonal" size="small" class="font-weight-medium">
-                <v-icon start size="16">mdi-shield-account</v-icon>{{ roleName }}
+                <v-icon start size="16">mdi-shield-account</v-icon>{{ rolNombre }}
               </v-chip>
               <v-btn variant="text" size="small" class="text-none" prepend-icon="mdi-account-cog"
                      @click="$router.push('/profile')">Mi perfil</v-btn>
-              <v-btn v-if="isSuperAdmin" variant="text" size="small" class="text-none" prepend-icon="mdi-tools"
+              <v-btn v-if="puedeIr('/mantenimiento')" variant="text" size="small" class="text-none" prepend-icon="mdi-tools"
                      @click="$router.push('/mantenimiento')">Mantenimiento</v-btn>
             </div>
           </div>
@@ -57,7 +57,7 @@ import Vencimientos from '@/views/home/components/Vencimientos.vue'
 import ThemedIllustration from '@/components/shared/ThemedIllustration.vue'
 
 const router = useRouter()
-const { username, roleName, isSuperAdmin } = usePermissions()
+const { username, rolNombre, puedeIr } = usePermissions()
 const fecha = new Date().toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })
 const hoy = fecha[0].toUpperCase() + fecha.slice(1)
 

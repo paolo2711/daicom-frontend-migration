@@ -76,7 +76,7 @@
                                       density="compact" hide-details="auto"
                                       prepend-inner-icon="mdi-flask-outline"
                                       clearable variant="outlined" label="Laboratorio" :disabled="publicado">
-                <template #append>
+                <template v-if="puedeCrearLaboratorio" #append>
                   <add-new-button texto="Nuevo laboratorio" @click="labDialogOpen = true" />
                 </template>
               </paginated-autocomplete>
@@ -139,7 +139,6 @@ import AddNewButton from '@/components/commonComponents/AddNewButton.vue'
 import ClientLookupBar from '@/components/shared/ClientLookupBar.vue'
 import EquipoMaestroModal from '@/views/equipments/components/EquipoMaestroModal.vue'
 import { usePermissions } from '@/composables/usePermissions'
-import { EDITAR_CATALOGO } from '@/utils/equipments/catalogo'
 import CertificateDataService from '@/services/certificates/certificateDataService.js'
 import CertificateMappers from '@/mappers/certificateMappers.js'
 import CorrelativeDataService from '@/services/correlative/correlativeDataService.js'
@@ -170,7 +169,9 @@ const correlativoNuevo = ref('')
 
 const equipoMaestroModalRef = ref(null)
 // Un equipo nuevo en el catalogo es parte de editarlo: sin el permiso, se pide a quien lo tenga.
-const puedeCrearEquipo = usePermissions().hasAction(EDITAR_CATALOGO)
+const { puede } = usePermissions()
+const puedeCrearEquipo = puede('catalogo.editar')
+const puedeCrearLaboratorio = puede('laboratorios.crear')
 const batchActionModalRef = ref(null)
 const equipCatalogRef = ref(null)
 const labComboRef = ref(null)

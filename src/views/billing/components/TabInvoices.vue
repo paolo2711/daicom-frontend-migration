@@ -10,8 +10,8 @@
         </filter-pill>
       </template>
       <template #acciones>
-        <v-btn variant="tonal" class="font-weight-bold" prepend-icon="mdi-file-download-outline"
-               @click="exportando = true">
+        <v-btn v-if="puede('facturas.exportar')" variant="tonal" class="font-weight-bold"
+               prepend-icon="mdi-file-download-outline" @click="exportando = true">
           Exportar a Excel
         </v-btn>
       </template>
@@ -129,6 +129,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { usePermissions } from '@/composables/usePermissions'
 import TableLoadingOverlay from '@/components/commonComponents/TableLoadingOverlay.vue'
 import FluentPagination from '@/components/commonComponents/FluentPagination.vue'
 import PdfDropZone from '@/components/commonComponents/PdfDropZone.vue'
@@ -164,6 +165,7 @@ import DialogUploadInvoices from './DialogUploadInvoices.vue'
 
 const route = useRoute()
 const router = useRouter()
+const { puede } = usePermissions()
 // El panel de la factura y sus acciones (GlobalPanelInvoice) son de toda la app: aca solo se piden.
 const panel = useBillingPanel()
 

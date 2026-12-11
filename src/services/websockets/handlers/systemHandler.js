@@ -1,6 +1,8 @@
 import { queueToastForNextLoad } from '@/services/notifications/eventToasts'
 import { useStatusStore } from '@/stores/statusStore'
 import { useAuthStore } from '@/stores/authStore'
+import router from '@/router'
+import { permisosDe, rutaPermitida } from '@/utils/permissions'
 
 // Sistema / sesion: version de la app y acciones forzadas por el admin.
 // Cada handler devuelve true si CONSUMIO el mensaje (asi el router pasa al siguiente).
@@ -30,6 +32,15 @@ export function handleSystem(data, appStore, currentUser) {
         try { useStatusStore().raise('update_available') } catch (e) { /* noop */ }
       }
     }
+    return true
+  }
+
+  // Cambiaron su rol o sus permisos: se piden de nuevo, sin salir.
+  if (m.action === 'PERMISOS') {
+    const auth = useAuthStore()
+    auth.refrescarPermisos().then(() => {
+      if (!rutaPermitida(router.currentRoute.value.matched, permisosDe(auth.user))) router.replace({ name: 'home' })
+    })
     return true
   }
 

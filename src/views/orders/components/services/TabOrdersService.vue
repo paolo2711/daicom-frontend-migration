@@ -105,6 +105,7 @@
             :items="orders"
             :items-length="total_orders"
             :loading="loading_list"
+            :no-data-text="textoSinDatos"
             show-expand
             single-expand
             item-value="id"
@@ -228,7 +229,7 @@ import { useOrderColumns } from '@/composables/useOrderColumns'
 import { fechaCorta } from '@/utils/dates'
 import { FILTRO_DE_ESTADO, SERVICIO, esDeServicio, viva } from '@/utils/orders/estado'
 import { lineaAnulada } from '@/utils/orders/lineas'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { useOrderItems } from '@/composables/useOrderItems'
 import { useOrderRouteFilters } from '@/composables/useOrderRouteFilters'
 import { usePage } from '@/composables/usePage'
@@ -306,7 +307,6 @@ const {
 // Los equipos marcados son de la orden abierta: al cambiar de orden se desmarcan.
 watch(idOrdenExpandida, () => { equipos_seleccionados.value = [] })
 const total_orders = ref(0)
-const loading_list = ref(false)
 const { opciones: options, alInicio } = usePage(() => retrieveOrders())
 
 // Filtros
@@ -321,8 +321,7 @@ const filter_status = ref('')
 
 // Clientes
 
-// Guard de secuencia: solo aplica la carga mas reciente.
-const { begin: beginOrdersLoad, isLatest: isLatestOrdersLoad } = useLatestRequest()
+const { cargando: loading_list, cargar, textoSinDatos } = useListLoad({ filas: orders, total: total_orders, porDefecto: 'No se pudo leer la lista de órdenes.' })
 
 // Funciones de filtro
 const applyFilters = () => {
@@ -354,9 +353,7 @@ const limpiarFechas = () => {
 
 // Obtener órdenes
 const retrieveOrders = () => {
-  loading_list.value = true
-  const token = beginOrdersLoad()   // guard de secuencia: gana la carga más reciente
-  OrderDataService.getFiltered(
+  const pedir = () => OrderDataService.getFiltered(
     options.value.page,
     options.value.itemsPerPage,
     filter_client_id.value,
@@ -369,15 +366,11 @@ const retrieveOrders = () => {
     pildora.value,
     filter_invoice.value
   )
-      .then((res) => {
-        if (!isLatestOrdersLoad(token)) return   // llegó una carga más nueva → no pisar
-        const pagina = leerPagina(res.data)
-        reemplazarOrdenes(pagina.filas.map(orden => OrderMappers.getMap(orden)))
-        total_orders.value = pagina.total
-      })
-      .finally(() => {
-        if (isLatestOrdersLoad(token)) loading_list.value = false
-      })
+  return cargar(pedir, (res) => {
+    const pagina = leerPagina(res.data)
+    reemplazarOrdenes(pagina.filas.map(orden => OrderMappers.getMap(orden)))
+    total_orders.value = pagina.total
+  })
 }
 
 // Manejador centralizado de clics en la fila (UX de Expansión)

@@ -105,6 +105,7 @@
         :items="orders"
         :items-length="total_orders"
         :loading="loading_list"
+        :no-data-text="textoSinDatos"
         show-expand
         single-expand
         item-value="id"
@@ -226,7 +227,7 @@ import { seguirLaLista, unaSolaSeleccion } from '@/composables/useCurrentRows'
 import { useOrderColumns } from '@/composables/useOrderColumns'
 import { fechaCorta } from '@/utils/dates'
 import { ALQUILER, FILTRO_DE_ESTADO, esAlquiler, viva } from '@/utils/orders/estado'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { useOrderItems } from '@/composables/useOrderItems'
 import { useOrderRouteFilters } from '@/composables/useOrderRouteFilters'
 import { usePage } from '@/composables/usePage'
@@ -287,28 +288,23 @@ const cuentas = computed(() => ({ missing_payment: appStore.pendingPaymentsRenta
                                   missing_invoice: appStore.pendingInvoicesRentalCount }))
 
 
-const loading_list = ref(false)
 const total_orders = ref(0)
 const { opciones: options, alInicio } = usePage(() => retrieveOrders())
 
 // ── Data ──
-const { begin: beginOrdersLoad, isLatest: isLatestOrdersLoad } = useLatestRequest()
+const { cargando: loading_list, cargar, textoSinDatos } = useListLoad({ filas: orders, total: total_orders, porDefecto: 'No se pudo leer la lista de órdenes.' })
 
 const retrieveOrders = () => {
-  loading_list.value = true
-  const token = beginOrdersLoad()   // guard de secuencia: gana la carga más reciente
-  OrderDataService.getFiltered(
+  const pedir = () => OrderDataService.getFiltered(
     options.value.page, options.value.itemsPerPage, filter_client_id.value, filter_order.value,
     filter_client_ref.value, filter_date_gt.value, filter_date_lt.value,
     filter_status.value, 2, pildora.value,
     filter_invoice.value
-  ).then(res => {
-    if (!isLatestOrdersLoad(token)) return   // llegó una carga más nueva → no pisar
+  )
+  return cargar(pedir, (res) => {
     const pagina = leerPagina(res.data)
     reemplazarOrdenes(pagina.filas.map(orden => OrderMappers.getMap(orden)))
     total_orders.value = pagina.total
-  }).finally(() => {
-    if (isLatestOrdersLoad(token)) loading_list.value = false
   })
 }
 

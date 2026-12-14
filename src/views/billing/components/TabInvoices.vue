@@ -50,7 +50,7 @@
     <pdf-split-view v-model="vista" :items="facturas" :pdf-de="f => f.pdf_url" :titulo-de="tituloDe" clave="facturas">
       <table-loading-overlay :loading="cargando" :isEmpty="facturas.length === 0">
         <v-data-table-server :key="claveDeColumnas(columnas)" :headers="columnas" :items="facturas"
-                             :items-length="total" :loading="cargando"
+                             :items-length="total" :loading="cargando" :no-data-text="textoSinDatos"
                              item-value="id" class="elevation-0 rounded-lg tabla-mejorada bg-surface"
                              v-model:page="opciones.page" v-model:items-per-page="opciones.itemsPerPage"
                              hide-default-footer
@@ -143,7 +143,7 @@ import StateLegend from '@/components/shared/StateLegend.vue'
 import { useBillingPanel } from '@/composables/useBillingPanel'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useDateRangeFilter } from '@/composables/useDateRangeFilter'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { useOpenFromQuery } from '@/composables/useOpenFromQuery'
 import { usePage } from '@/composables/usePage'
 import { useRouteFilters } from '@/composables/useRouteFilters'
@@ -184,7 +184,6 @@ const columnas = computed(() => [
 
 const facturas = ref([])
 const total = ref(0)
-const cargando = ref(false)
 const { opciones, alInicio } = usePage(() => recargar())
 const filtros = ref({ q: '', pildora: null, cliente: null, desde: '', hasta: '', estado: null, currency: null,
                       detraccion: null, orden: null, origen: null })
@@ -198,26 +197,16 @@ const { rango, aplicarRango, limpiarRango } = useDateRangeFilter(filtros)
 const vista = ref(null)
 const tituloDe = (factura) => [factura.invoice_number, factura.cliente].filter(Boolean).join(' · ')
 
-const { begin, isLatest } = useLatestRequest()
+const { cargando, cargar, textoSinDatos } = useListLoad({ filas: facturas, total, porDefecto: 'No se pudo leer la lista de facturas.' })
 
-async function recargar () {
-  cargando.value = true
-  const turno = begin()
+function recargar () {
   const conValor = Object.fromEntries(Object.entries(filtros.value).filter(([, v]) => v))
-  try {
-    const { page, itemsPerPage } = opciones.value
-    const { data } = await BillingDataService.listInvoices({ ...conValor, tipo: 'fiscal', ...porPagina(page, itemsPerPage) })
-    if (!isLatest(turno)) return
+  const { page, itemsPerPage } = opciones.value
+  return cargar(() => BillingDataService.listInvoices({ ...conValor, tipo: 'fiscal', ...porPagina(page, itemsPerPage) }), ({ data }) => {
     const pagina = leerPagina(data)
     facturas.value = pagina.filas.map(InvoiceMappers.getMap)
     total.value = pagina.total
-  } catch {
-    if (!isLatest(turno)) return
-    facturas.value = []
-    total.value = 0
-  } finally {
-    if (isLatest(turno)) cargando.value = false
-  }
+  })
 }
 
 // Una factura cambio (abono, estado, edicion): se trae solo esa; si no esta en la pagina, se recarga.

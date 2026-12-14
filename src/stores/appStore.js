@@ -51,12 +51,6 @@ export const useAppStore = defineStore('app', {
       showConfirmButton: true,
       confirmButtonText: "OK",
     },
-    networkErrorOptions: {
-      title: "Error de conexión",
-      icon: "warning",
-      showConfirmButton: true,
-      confirmButtonText: 'OK',
-    },
     successSavedOptions: {
       toast: true,
       position: 'top-end',

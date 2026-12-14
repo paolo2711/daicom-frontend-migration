@@ -27,7 +27,7 @@
     <pdf-split-view v-model="vista" :items="guias" :pdf-de="g => g.pdf" :titulo-de="tituloDe" clave="guias">
       <table-loading-overlay :loading="cargando" :isEmpty="guias.length === 0">
         <v-data-table-server :key="claveDeColumnas(columnas)" :headers="columnas" :items="guias"
-                             :items-length="total" :loading="cargando"
+                             :items-length="total" :loading="cargando" :no-data-text="textoSinDatos"
                              item-value="id" class="elevation-0 rounded-lg tabla-mejorada bg-surface"
                              v-model:page="opciones.page" v-model:items-per-page="opciones.itemsPerPage"
                              hide-default-footer
@@ -78,7 +78,7 @@ import StateLegend from '@/components/shared/StateLegend.vue'
 import { useBillingPanel } from '@/composables/useBillingPanel'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useDateRangeFilter } from '@/composables/useDateRangeFilter'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { useOpenFromQuery } from '@/composables/useOpenFromQuery'
 import { usePage } from '@/composables/usePage'
 import { useRouteFilters } from '@/composables/useRouteFilters'
@@ -105,7 +105,6 @@ const columnas = computed(() => [
 
 const guias = ref([])
 const total = ref(0)
-const cargando = ref(false)
 const { opciones, alInicio } = usePage(() => recargar())
 const filtros = ref({ q: '', sunat: false, cliente: null, desde: '', hasta: '', estado: null })
 useRouteFilters(({ sunat }) => { filtros.value.sunat = Boolean(sunat) })
@@ -113,26 +112,16 @@ const { rango, aplicarRango, limpiarRango } = useDateRangeFilter(filtros)
 const vista = ref(null)
 const tituloDe = (guia) => `${guia.numero} · ${guia.cliente_data.name}`
 
-const { begin, isLatest } = useLatestRequest()
+const { cargando, cargar, textoSinDatos } = useListLoad({ filas: guias, total, porDefecto: 'No se pudo leer la lista de guías.' })
 
-async function recargar () {
-  cargando.value = true
-  const turno = begin()
+function recargar () {
   const conValor = Object.fromEntries(Object.entries(filtros.value).filter(([, v]) => v))
-  try {
-    const { page, itemsPerPage } = opciones.value
-    const { data } = await BillingDataService.listDispatchGuides({ ...conValor, ...porPagina(page, itemsPerPage) })
-    if (!isLatest(turno)) return
+  const { page, itemsPerPage } = opciones.value
+  return cargar(() => BillingDataService.listDispatchGuides({ ...conValor, ...porPagina(page, itemsPerPage) }), ({ data }) => {
     const pagina = leerPagina(data)
     guias.value = pagina.filas
     total.value = pagina.total
-  } catch {
-    if (!isLatest(turno)) return
-    guias.value = []
-    total.value = 0
-  } finally {
-    if (isLatest(turno)) cargando.value = false
-  }
+  })
 }
 
 // Desde el panel de subidas: la guia que SUNAT rechazo, en su panel.

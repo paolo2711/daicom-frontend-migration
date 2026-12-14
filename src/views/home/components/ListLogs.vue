@@ -14,7 +14,7 @@
 
     <div v-if="logs.length === 0" class="text-center py-8 text-medium-emphasis">
       <v-icon size="36" color="grey">mdi-history</v-icon>
-      <div class="mt-2 text-body-2">Todavia no hay actividad</div>
+      <div class="mt-2 text-body-2">{{ textoSinDatos || 'Todavia no hay actividad' }}</div>
     </div>
 
     <v-divider v-if="logs.length" />
@@ -30,28 +30,24 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import Swal from "sweetalert2"
 import LogDataService from "@/services/logs/logDataService"
 import LogMappers from "@/mappers/logMappers"
-import { useAppStore } from '@/stores/appStore'
 import FluentPagination from '@/components/commonComponents/FluentPagination.vue'
 import { usePage } from '@/composables/usePage'
+import { useListLoad } from '@/composables/useListLoad'
 import { fechaCorta } from '@/utils/dates'
 import { leerPagina } from '@/utils/pagination'
-
-const appStore = useAppStore()
 
 const logs = ref([])
 const { opciones: options } = usePage(() => retrieveLogs())
 const total = ref(0)
+const { cargar, textoSinDatos } = useListLoad({ filas: logs, total, porDefecto: 'No se pudo leer la actividad.' })
 
 const retrieveLogs = () => {
-  LogDataService.getFiltered(options.value.page, options.value.itemsPerPage).then((response) => {
+  return cargar(() => LogDataService.getFiltered(options.value.page, options.value.itemsPerPage), (response) => {
     const pagina = leerPagina(response.data)
     logs.value = pagina.filas.map(LogMappers.getMap)
     total.value = pagina.total
-  }).catch(() => {
-    Swal.fire(appStore.networkErrorOptions)
   })
 }
 

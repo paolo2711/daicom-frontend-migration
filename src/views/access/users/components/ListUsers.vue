@@ -37,6 +37,7 @@
       :items="users"
       :items-length="total_users"
       :loading="loading"
+      :no-data-text="textoSinDatos"
       item-value="id"
       :hover="false"
       class="elevation-0 rounded-lg tabla-mejorada bg-surface"
@@ -82,7 +83,7 @@ import TableLoadingOverlay from '@/components/commonComponents/TableLoadingOverl
 import ActionMenu from '@/components/shared/ActionMenu.vue'
 import { useActionCall } from '@/composables/useActionCall'
 import { useContextMenu } from '@/composables/useContextMenu'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { usePage } from '@/composables/usePage'
 import { usePermissions } from '@/composables/usePermissions'
 import { accionesPara } from '@/utils/actions'
@@ -105,7 +106,6 @@ const headers = [
 
 const users = ref([])
 const total_users = ref(0)
-const loading = ref(false)
 const filtros = ref({ search: '', rol: null })
 const { opciones: options, alInicio } = usePage(() => retrieveAllUsers())
 
@@ -122,23 +122,16 @@ const dialogOpen = ref(false)
 const selectedUser = ref(null)
 const abrirFormulario = (user) => { selectedUser.value = user; dialogOpen.value = true }
 
-const { begin: beginLoad, isLatest: isLatestLoad } = useLatestRequest()
+const { cargando: loading, cargar, textoSinDatos } = useListLoad({ filas: users, total: total_users, porDefecto: 'No se pudo leer la lista de usuarios.' })
 
 const retrieveAllUsers = () => {
-  loading.value = true
-  const token = beginLoad()
   const pagina = porPagina(options.value.page, options.value.itemsPerPage)
   const { search, rol } = filtros.value
   const porRol = rol == null ? {} : camposDeRol(rol)
-  UserDataService.getFiltered({ search, ...porRol, ...pagina }).then((res) => {
-    if (!isLatestLoad(token)) return
+  return cargar(() => UserDataService.getFiltered({ search, ...porRol, ...pagina }), (res) => {
     const leida = leerPagina(res.data)
     users.value = leida.filas.map(UserMappers.getMap)
     total_users.value = leida.total
-  }).catch((err) => {
-    Swal.fire({ icon: 'error', title: 'Error', text: mensajeDeError(err, 'No se pudo leer la lista de usuarios.') })
-  }).finally(() => {
-    if (isLatestLoad(token)) loading.value = false
   })
 }
 

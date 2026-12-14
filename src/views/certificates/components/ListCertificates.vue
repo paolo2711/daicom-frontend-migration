@@ -116,6 +116,7 @@
         item-value="id"
         return-object
         :loading="loading_list"
+        :no-data-text="textoSinDatos"
         @click:row="handleRowClick"
         @contextmenu:row="alClickDerecho"
         :items-length="total_certificates"
@@ -427,7 +428,7 @@ import SelectionBar         from '@/components/commonComponents/SelectionBar.vue
 import CertificateDataService from '@/services/certificates/certificateDataService.js'
 import { usePaginatedSearch } from '@/composables/usePaginatedSearch'
 import { LISTAS } from '@/utils/comboLists'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { useRouteFilters } from '@/composables/useRouteFilters'
 import { useUploadState }   from '@/composables/useUploadState'
 import { debounce }         from '@/utils/debounce'
@@ -485,7 +486,6 @@ seguirLaLista(() => certificates.value.filter(vivo), certificados_seleccionados)
 const ordenes                  = ref({})
 const ordenDe                  = (item) => ordenes.value[item.order] || {}
 const total_certificates       = ref(0)
-const loading_list             = ref(false)
 const { opciones: options, alInicio } = usePage(() => retrieveAllCertificates())
 
 // Una pildora prendida a la vez; cada una es un filtro del back.
@@ -576,9 +576,7 @@ function getRowProps ({ item }) {
   }
 }
 
-// Guard de secuencia: si dos cargas se solapan, solo se aplica la mas reciente
-// (evita que la carga sin filtro pise la busqueda enlazada).
-const { begin: beginCertLoad, isLatest: isLatestCertLoad } = useLatestRequest()
+const { cargando: loading_list, cargar, textoSinDatos } = useListLoad({ filas: certificates, total: total_certificates, porDefecto: 'No se pudo leer la lista de certificados.' })
 
 // ─── Watchers ─────────────────────────────────────────────────────────────────
 const buscar = debounce(alInicio)
@@ -729,12 +727,9 @@ function retrieveAllCertificates (opciones) {
   // Otra pagina u otros filtros empiezan sin marcados; con el aviso, los marcados siguen en la lista nueva.
   if (!silencioso) certificados_seleccionados.value = []
 
-  if (!silencioso) loading_list.value = true
-  const token = beginCertLoad()   // guard de secuencia: solo aplica la carga más reciente
   const pedidoEn = Date.now()     // lo que termine despues de esto, esta carga no lo vio
 
-  // Pasamos los parámetros al final
-  CertificateDataService.getFiltered({
+  const pedir = () => CertificateDataService.getFiltered({
     ...porPagina(options.value.page, options.value.itemsPerPage),
     numero: (numero.value || '').trim(),
     equipment: equipment.value || '',
@@ -744,17 +739,15 @@ function retrieveAllCertificates (opciones) {
     emission_date__lt: emission_date__lt.value,
     certificate_type: certificate_type.value || '',
     ...(pildora.value && { [pildora.value]: true }),
-  }).then((response) => {
-    if (!isLatestCertLoad(token)) return   // llegó una carga más nueva → no pisar
+  })
+  return cargar(pedir, (response) => {
     const pagina = leerPagina(response.data)
     certificates.value = pagina.filas.map(cert => CertificateMappers.getMap(cert))
     ordenes.value = response.data.ordenes || {}
     total_certificates.value = pagina.total
     // La lista viene del server, asi que manda ella sobre cualquier tarea terminada.
     certificates.value.forEach(c => confirmarFila(c.id, pedidoEn))
-  }).catch(() => {}).finally(() => {
-    if (isLatestCertLoad(token)) loading_list.value = false
-  })
+  }, { silencioso })
 }
 
 const recargarPorWebSocket = () => retrieveAllCertificates({ silencioso: true })

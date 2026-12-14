@@ -19,6 +19,7 @@
         :items="labs"
         :items-length="total_labs"
         :loading="loading_list"
+        :no-data-text="textoSinDatos"
         item-value="id"
         class="elevation-0 rounded-lg tabla-mejorada bg-surface"
         v-model:page="options.page"
@@ -56,7 +57,7 @@ import LabDataService from '@/services/labs/labDataService'
 import LabMappers from '@/mappers/labMappers'
 import { useActionCall } from '@/composables/useActionCall'
 import { useContextMenu } from '@/composables/useContextMenu'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { usePage } from '@/composables/usePage'
 import FluentPagination from '@/components/commonComponents/FluentPagination.vue'
 import TableLoadingOverlay from '@/components/commonComponents/TableLoadingOverlay.vue'
@@ -77,28 +78,20 @@ const headers = [
 
 const labs = ref([])
 const total_labs = ref(0)
-const loading_list = ref(false)
 const { opciones: options, alInicio } = usePage(() => retrieveAllLabs())
 const search = ref('')
 const dialogOpen = ref(false)
 const selectedLab = ref(null)
 
-const { begin: beginLoad, isLatest: isLatestLoad } = useLatestRequest()
+const { cargando: loading_list, cargar, textoSinDatos } = useListLoad({ filas: labs, total: total_labs, porDefecto: 'No se pudo leer la lista de laboratorios.' })
 
 const retrieveAllLabs = () => {
-  loading_list.value = true
-  const token = beginLoad()   // guard de secuencia: gana la carga más reciente
-  LabDataService.getFiltered(options.value.page, options.value.itemsPerPage, search.value || '')
-    .then((response) => {
-      if (!isLatestLoad(token)) return
-      const pagina = leerPagina(response.data)
-      labs.value = pagina.filas.map(LabMappers.getMap)
-      total_labs.value = pagina.total
-    })
-    .catch(() => {})
-    .finally(() => {
-      if (isLatestLoad(token)) loading_list.value = false
-    })
+  const pedir = () => LabDataService.getFiltered(options.value.page, options.value.itemsPerPage, search.value || '')
+  return cargar(pedir, (response) => {
+    const pagina = leerPagina(response.data)
+    labs.value = pagina.filas.map(LabMappers.getMap)
+    total_labs.value = pagina.total
+  })
 }
 
 

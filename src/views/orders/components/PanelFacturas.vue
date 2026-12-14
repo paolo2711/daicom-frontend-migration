@@ -81,8 +81,8 @@
         </paginated-autocomplete>
       </div>
 
-      <div v-if="acciones.length" class="d-flex flex-wrap ga-2 pa-3 border-t-thin flex-shrink-0">
-        <v-btn v-for="(a, i) in acciones" :key="a.clave" class="flex-grow-1 text-none" :prepend-icon="a.icono"
+      <div v-if="acciones.length" class="acciones pa-3 border-t-thin flex-shrink-0">
+        <v-btn v-for="(a, i) in acciones" :key="a.clave" class="text-none" :prepend-icon="a.icono"
                :color="i === 0 ? 'primary' : undefined" :variant="i === 0 ? 'flat' : 'tonal'"
                @click="hacer(a.clave)">{{ a.texto }}</v-btn>
       </div>
@@ -252,7 +252,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.panel-cobro { max-height: 85vh; }
+.panel-cobro { max-height: 85vh; container-type: inline-size; }
 .cuerpo { overflow-y: auto; min-height: 0; }
 /* Lo de la orden anterior se queda, apagado, hasta que llega lo nuevo: el panel no cambia de alto al cargar. */
 .cargando { opacity: 0.5; pointer-events: none; }
@@ -262,8 +262,13 @@ onUnmounted(() => {
 .cabeza { cursor: pointer; }
 .cabeza:hover { background: rgba(var(--v-theme-on-surface), 0.04); }
 .detalle { border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity)); padding-top: 0.5rem; }
-.botones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.botones > * { flex: 1 1 auto; }
+.botones { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5rem; }
+.acciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.acciones > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* Desde 34rem entran en fila los tres del comprobante y «Quitar sin comprobante» en media fila. */
+@container (max-width: 34rem) {
+  .botones, .acciones { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+}
 .total-de-la-orden {
   padding-bottom: 0.75rem;
   border-bottom: thin solid rgba(var(--v-border-color), var(--v-border-opacity));

@@ -50,7 +50,7 @@
         </v-table>
         <div v-else class="d-flex flex-column align-center justify-center fill-height ga-2 pa-8 text-medium-emphasis">
           <v-icon size="x-large">mdi-toolbox-outline</v-icon>
-          Agrega un equipo con el buscador de arriba.
+          {{ soloLectura ? 'Sin equipos.' : 'Agrega un equipo con el buscador de arriba.' }}
         </div>
       </div>
       <equipo-maestro-modal ref="equipoMaestroModalRef" @reload="buscador?.reload()" />
@@ -66,7 +66,7 @@
     </template>
 
     <template #sin-detalle>
-      <detail-empty titulo="Equipo" icono="mdi-toolbox-outline" texto="Elige un equipo de la lista para ver y llenar sus datos." />
+      <detail-empty titulo="Equipo" icono="mdi-toolbox-outline" :texto="soloLectura ? 'Elige un equipo de la lista para ver sus datos.' : 'Elige un equipo de la lista para ver y llenar sus datos.'" />
     </template>
   </workspace-layout>
 </template>

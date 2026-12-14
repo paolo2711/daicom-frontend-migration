@@ -17,9 +17,9 @@ const GUIA_REMISION = 5
 const GUIA_DE_RETORNO = 6
 
 // Un documento de Documentos (cotizacion o valorizacion) que se vincula; el hecho fuera se sube en Documentos.
-function deDocumentos (tipo, documento, campo) {
+function deDocumentos (tipo, documento, campo, dominio) {
   return {
-    tipo, documento, campo, nombre: DOCUMENTOS[documento].nombre, plural: DOCUMENTOS[documento].plural,
+    tipo, documento, campo, dominio, nombre: DOCUMENTOS[documento].nombre, plural: DOCUMENTOS[documento].plural,
     sinResultados: (kind) => `El cliente no tiene ${DOCUMENTOS[documento].plural.toLowerCase()} de ${kind} emitidas`,
     buscar: ({ cliente, kind, query, page, size }) => DocumentsDataService.getAll({
       document_type: documento, kind, status: 'EMITIDO', client: cliente,
@@ -33,12 +33,12 @@ function deDocumentos (tipo, documento, campo) {
 }
 
 // Las secciones que vinculan algo del sistema. `campo`: el del pedido al guardar la orden y el de los pendientes. La
-// guia hecha fuera se sube en PDF (`enPdf`).
+// guia hecha fuera se sube en PDF (`enPdf`). Sin el «Ver» de su `dominio` la seccion no va.
 export const VINCULABLES = [
-  deDocumentos(COTIZACION, DE_COTIZACION, 'cotizaciones'),
-  deDocumentos(VALORIZACION, DE_VALORIZACION, 'valorizaciones'),
+  deDocumentos(COTIZACION, DE_COTIZACION, 'cotizaciones', 'cotizaciones'),
+  deDocumentos(VALORIZACION, DE_VALORIZACION, 'valorizaciones', 'valorizaciones'),
   {
-    tipo: GUIA_REMISION, campo: 'guias', nombre: 'guía', plural: 'Guías de remisión', enPdf: true,
+    tipo: GUIA_REMISION, campo: 'guias', dominio: 'guias', nombre: 'guía', plural: 'Guías de remisión', enPdf: true,
     sinResultados: () => 'El cliente no tiene guías de remisión vigentes',
     buscar: ({ cliente, query, page, size }) => BillingDataService.listDispatchGuides({
       cliente, q: query || undefined, vigentes: true, ...porPagina(page, size),

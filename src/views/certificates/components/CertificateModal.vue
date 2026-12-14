@@ -58,7 +58,7 @@
                 lista="equipos"
                 :return-object="false" item-title="name" item-value="id"
                 :seed="equipSeed" @selected="conSuLaboratorio"
-                label="Equipo" :disabled="publicado"
+                label="Equipo" :disabled="soloLectura || publicado"
                 density="compact" variant="outlined" hide-details="auto"
                 prepend-inner-icon="mdi-toolbox-outline"
                 clearable
@@ -75,7 +75,7 @@
                                       :return-object="false" item-title="name" item-value="id"
                                       density="compact" hide-details="auto"
                                       prepend-inner-icon="mdi-flask-outline"
-                                      clearable variant="outlined" label="Laboratorio" :disabled="publicado">
+                                      clearable variant="outlined" label="Laboratorio" :disabled="soloLectura || publicado">
                 <template v-if="puedeCrearLaboratorio" #append>
                   <add-new-button texto="Nuevo laboratorio" @click="labDialogOpen = true" />
                 </template>
@@ -86,7 +86,7 @@
               <v-row dense>
                 <v-col v-for="campo in DEL_EQUIPO" :key="campo.clave" cols="12" md="4">
                   <v-text-field v-model="form[campo.clave]" :label="campo.etiqueta" :prepend-inner-icon="campo.icono"
-                                maxlength="256" :disabled="publicado" density="compact" variant="outlined"
+                                maxlength="256" :disabled="soloLectura || publicado" density="compact" variant="outlined"
                                 hide-details="auto" />
                 </v-col>
                 <v-col v-if="publicado" cols="12" class="text-caption text-medium-emphasis pt-0">
@@ -146,6 +146,7 @@ import AddNewButton from '@/components/commonComponents/AddNewButton.vue'
 import ClientLookupBar from '@/components/shared/ClientLookupBar.vue'
 import EquipoMaestroModal from '@/views/equipments/components/EquipoMaestroModal.vue'
 import { usePermissions } from '@/composables/usePermissions'
+import { provideReadOnly } from '@/composables/useReadOnly'
 import CertificateDataService from '@/services/certificates/certificateDataService.js'
 import CertificateMappers from '@/mappers/certificateMappers.js'
 import CorrelativeDataService from '@/services/correlative/correlativeDataService.js'
@@ -218,6 +219,7 @@ const codigoNuevo = computed(() => {
 const puedeCorregir = computed(() => ficha.value.status !== ANULADO && puede('certificados.editar'))
 // Uno guardado, para quien no lo puede editar: se ve igual y dice quien lo cambia (R9).
 const soloLectura = computed(() => isEdit.value && !puede('certificados.editar'))
+provideReadOnly(soloLectura)
 
 const estado = computed(() => {
   const cert = ficha.value

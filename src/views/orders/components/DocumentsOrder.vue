@@ -27,7 +27,7 @@
             <v-list-item-subtitle>{{ item.raw.detalle }}</v-list-item-subtitle>
           </v-list-item>
         </template>
-        <template v-if="clienteId" #append>
+        <template v-if="clienteId && (s.enPdf || puede(`${s.dominio}.crear`))" #append>
           <add-new-button icono="mdi-upload" :texto="`Subir ${s.nombre} hecha fuera`" @click="subirHechaFuera(s)" />
         </template>
       </paginated-autocomplete>
@@ -46,6 +46,7 @@
 
 <script setup>
 import { computed, getCurrentInstance, nextTick, reactive, ref, watch } from 'vue'
+import { usePermissions } from '@/composables/usePermissions'
 import { useReadOnly } from '@/composables/useReadOnly'
 import AddNewButton from '@/components/commonComponents/AddNewButton.vue'
 import PaginatedAutocomplete from '@/components/commonComponents/PaginatedAutocomplete.vue'
@@ -69,6 +70,7 @@ const props = defineProps({
 })
 const pendientes = defineModel('pendientes', { type: Object, default: sinPendientes })
 const soloLectura = useReadOnly()
+const { puede } = usePermissions()
 
 const { appContext } = getCurrentInstance()
 const $swal = appContext.config.globalProperties.$swal
@@ -83,7 +85,8 @@ const selector = ref(null)
 const destino = ref(null)
 
 const tipo = computed(() => (props.alquiler ? 'alquiler' : 'servicio'))
-const secciones = computed(() => [...VINCULABLES, ...SUBIBLES.filter(t => props.alquiler || !t.alquiler)])
+const secciones = computed(() => [...VINCULABLES.filter(v => puede(`${v.dominio}.ver`)),
+  ...SUBIBLES.filter(t => props.alquiler || !t.alquiler)])
 const buscadores = Object.fromEntries(VINCULABLES.map(v => [v.campo, (page, size, query) =>
   v.buscar({ cliente: props.clienteId, kind: tipo.value, query, page, size })]))
 

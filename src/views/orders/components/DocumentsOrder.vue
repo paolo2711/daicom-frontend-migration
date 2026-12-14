@@ -1,17 +1,18 @@
 <template>
   <div class="d-flex flex-column ga-3">
-    <pdf-drop-zone v-for="s in secciones" :key="s.tipo" class="seccion" :disabled="!s.enPdf"
+    <pdf-drop-zone v-for="s in secciones" :key="s.tipo" class="seccion" :disabled="!s.enPdf || soloLectura"
                    :label="`Suelta el PDF de la ${s.nombre}`" @file="f => agregar(s.tipo, f)" @invalid="avisarSoloPdf">
       <div class="titulo-de-seccion">{{ s.plural }}</div>
       <div v-if="filas[s.tipo].length">
         <attachment-row v-for="f in filas[s.tipo]" :key="f.clave" :titulo="f.numero || 'S/N'" :detalle="f.detalle"
-                        :pdf="f.pdf" :accion="f.accion" @quitar="f.quitar">
+                        :pdf="f.pdf" :accion="soloLectura ? '' : f.accion" @quitar="f.quitar">
           <template v-if="f.archivo" #titulo>
             <input v-model="f.archivo.numero" class="numero" placeholder="N.°" aria-label="N.°">
           </template>
         </attachment-row>
       </div>
-      <paginated-autocomplete v-if="s.campo" v-model="buscadas[s.campo]" :fetch="buscadores[s.campo]"
+      <div v-if="soloLectura && !filas[s.tipo].length" class="text-caption text-medium-emphasis">Ninguna</div>
+      <paginated-autocomplete v-if="!soloLectura && s.campo" v-model="buscadas[s.campo]" :fetch="buscadores[s.campo]"
                               :mapper="s.aOpcion" :cache="false"
                               :exclude-ids="filas[s.tipo].filter(f => f.id).map(f => f.id)" :return-object="false"
                               item-title="name" item-value="id" :disabled="!clienteId"
@@ -30,7 +31,7 @@
           <add-new-button icono="mdi-upload" :texto="`Subir ${s.nombre} hecha fuera`" @click="subirHechaFuera(s)" />
         </template>
       </paginated-autocomplete>
-      <v-text-field v-else v-model="numeros[s.tipo]" label="N.° (opcional)" v-bind="CAMPO"
+      <v-text-field v-else-if="!soloLectura" v-model="numeros[s.tipo]" label="N.° (opcional)" v-bind="CAMPO"
                     @keydown.enter="elegir(s.tipo)">
         <template #append>
           <add-new-button icono="mdi-upload" :texto="`Subir ${s.nombre}`" @click="elegir(s.tipo)" />
@@ -45,6 +46,7 @@
 
 <script setup>
 import { computed, getCurrentInstance, nextTick, reactive, ref, watch } from 'vue'
+import { useReadOnly } from '@/composables/useReadOnly'
 import AddNewButton from '@/components/commonComponents/AddNewButton.vue'
 import PaginatedAutocomplete from '@/components/commonComponents/PaginatedAutocomplete.vue'
 import PdfDropZone from '@/components/commonComponents/PdfDropZone.vue'
@@ -66,6 +68,7 @@ const props = defineProps({
   clienteId: { type: Number, default: null },
 })
 const pendientes = defineModel('pendientes', { type: Object, default: sinPendientes })
+const soloLectura = useReadOnly()
 
 const { appContext } = getCurrentInstance()
 const $swal = appContext.config.globalProperties.$swal

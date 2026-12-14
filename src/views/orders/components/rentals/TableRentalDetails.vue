@@ -9,7 +9,8 @@
       </span>
       <v-spacer />
       <v-btn size="x-small" color="primary" variant="flat" class="text-white" :disabled="anulada" @click="emit('editar')">
-        <v-icon start size="x-small">mdi-pencil</v-icon> Ver y editar
+        <v-icon start size="x-small">{{ puede('alquileres.editar') ? 'mdi-pencil' : 'mdi-eye' }}</v-icon>
+        {{ puede('alquileres.editar') ? 'Ver y editar' : 'Ver' }}
       </v-btn>
     </v-toolbar>
 
@@ -114,6 +115,7 @@ import PhotoViewer from '@/components/shared/PhotoViewer.vue'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { soltar } from '@/composables/useCurrentRows'
 import { useEquipmentPhotos } from '@/composables/useEquipmentPhotos'
+import { usePermissions } from '@/composables/usePermissions'
 import { useRowSelection } from '@/composables/useRowSelection'
 import { accionesPara } from '@/utils/actions'
 import AddEquipment from '@/views/inventory/components/AddEquipment.vue'
@@ -122,6 +124,8 @@ import { ACCIONES_ALQUILER, ESTADOS_ALQUILER, FECHAS_ALQUILER } from '@/utils/or
 import { viva } from '@/utils/orders/estado'
 import { fechaCorta } from '@/utils/dates'
 import { datosDelEquipo } from '@/utils/equipments/datos'
+
+const { puede } = usePermissions()
 
 const props = defineProps({
   order: { type: Object, required: true },

@@ -659,9 +659,11 @@ function seleccionarTodaLaOrden (orderId) {
 
 // ---  SEMAFORO INTELIGENTE (FINANCIERO + OPERATIVO) ---
 
+// Sin «Ver facturas» el back no manda el cobro: el punto dice solo si la orden esta anulada.
 const getSemaforoColor = (item) => {
   const orden = ordenDe(item)
   if (orden.order_status === ANULADA) return 'grey-darken-3'
+  if (!permisos.puede('facturas.ver')) return 'primary'
   // Sin cargo va en verde: no hay nada que facturar ni cobrar, o sea que por el
   // lado del dinero esta cerrado igual que una pagada.
   if (orden.order_requiere_pago === false) return 'success'
@@ -678,6 +680,7 @@ const getSemaforoColor = (item) => {
 const getSemaforoText = (item) => {
   const orden = ordenDe(item)
   if (orden.order_status === ANULADA) return 'Orden Anulada'
+  if (!permisos.puede('facturas.ver')) return `Orden ${orden.order_number}`
   if (orden.order_requiere_pago === false) return 'Sin cargo, no se cobra'
 
   if (orden.order_estado === CREDITO) return `A crédito · vence ${fechaCorta(orden.order_vence)}`

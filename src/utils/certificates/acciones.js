@@ -12,19 +12,20 @@ const uno = (certs) => (certs.length === 1 ? certs[0] : null)
 
 export const ACCIONES_CERTIFICADO = [
   {
-    clave: 'ver', grupo: 'ver', varios: false,
-    icono: 'mdi-pencil', texto: 'Ver y editar',
+    clave: 'ver', grupo: 'ver', varios: false, permiso: 'certificados.ver',
+    icono: (certs, puede) => (puede('certificados.editar') ? 'mdi-pencil' : 'mdi-eye'),
+    texto: (certs, puede) => (puede('certificados.editar') ? 'Ver y editar' : 'Ver'),
     visible: algunoVivo,
   },
   {
-    clave: 'link', grupo: 'ver', varios: true,
+    clave: 'link', grupo: 'ver', varios: true, permiso: 'certificados.ver',
     icono: 'mdi-link-variant',
     texto: (certs) => (certs.length > 1 ? 'Copiar links' : 'Copiar link'),
     visible: algunoVivo,
     disponible: (certs) => certs.some(c => c.link_nube),
   },
   {
-    clave: 'descargar', grupo: 'ver', varios: true,
+    clave: 'descargar', grupo: 'ver', varios: true, permiso: 'certificados.ver',
     icono: 'mdi-download',
     texto: (certs) => (certs.length > 1 ? 'Descargar certificados' : 'Descargar certificado'),
     visible: (certs) => certs.some(c => c.nombre_firmado),

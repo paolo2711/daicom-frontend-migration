@@ -24,7 +24,8 @@ export const GUIA = 'guia'
 export const ACCIONES_ORDEN = [
   {
     clave: 'editar', grupo: 'orden', varios: false, permiso: deSuTipo('ver'),
-    icono: 'mdi-pencil', texto: 'Ver y editar',
+    icono: (ordenes, puede) => (puede(deSuTipo('editar')(ordenes)) ? 'mdi-pencil' : 'mdi-eye'),
+    texto: (ordenes, puede) => (puede(deSuTipo('editar')(ordenes)) ? 'Ver y editar' : 'Ver'),
     visible: algunaViva,
   },
   // Una sin ingreso lo genera; una con ingreso lo imprime, como un PDF de cualquier lista.

@@ -45,10 +45,10 @@
           </v-row>
         </v-sheet>
 
-        <v-form :disabled="cargando" @submit.prevent>
+        <v-form :disabled="cargando || soloLectura" @submit.prevent>
           <v-row dense>
             <v-col cols="12">
-              <ClientLookupBar v-model="form.client" :seed="ficha.client_data" creatable />
+              <ClientLookupBar v-model="form.client" :seed="ficha.client_data" :creatable="!soloLectura" />
             </v-col>
 
             <v-col cols="12" :class="{ 'sin-boton': !puedeCrearEquipo }">
@@ -111,7 +111,14 @@
         </v-form>
       </v-card-text>
 
-      <v-card-actions class="px-6 pb-4 pt-2">
+      <v-card-actions v-if="soloLectura" class="px-6 pb-4 pt-2">
+        <v-spacer/>
+        <span class="text-body-2 text-medium-emphasis mr-3">
+          Solo para ver: lo cambia quien tenga «Editar certificados», en Administración › Permisos.
+        </span>
+        <v-btn variant="flat" class="font-weight-bold rounded-lg px-6" @click="close">Cerrar</v-btn>
+      </v-card-actions>
+      <v-card-actions v-else class="px-6 pb-4 pt-2">
         <v-spacer/>
         <v-btn variant="flat" class="font-weight-bold rounded-lg mr-3 px-6" @click="close">Cancelar</v-btn>
         <v-btn color="primary" variant="flat" elevation="2" class="text-white font-weight-bold rounded-lg px-6" @click="save"
@@ -170,8 +177,8 @@ const correlativoNuevo = ref('')
 const equipoMaestroModalRef = ref(null)
 // Un equipo nuevo en el catalogo es parte de editarlo: sin el permiso, se pide a quien lo tenga.
 const { puede } = usePermissions()
-const puedeCrearEquipo = puede('catalogo.editar')
-const puedeCrearLaboratorio = puede('laboratorios.crear')
+const puedeCrearEquipo = computed(() => puede('catalogo.editar') && !soloLectura.value)
+const puedeCrearLaboratorio = computed(() => puede('laboratorios.crear') && !soloLectura.value)
 const batchActionModalRef = ref(null)
 const equipCatalogRef = ref(null)
 const labComboRef = ref(null)
@@ -208,7 +215,9 @@ const codigoNuevo = computed(() => {
   return `${(form.value.emission_date || '').slice(0, 4)}-${String(correlativoNuevo.value).padStart(8, '0')}`
 })
 
-const puedeCorregir = computed(() => ficha.value.status !== ANULADO)
+const puedeCorregir = computed(() => ficha.value.status !== ANULADO && puede('certificados.editar'))
+// Uno guardado, para quien no lo puede editar: se ve igual y dice quien lo cambia (R9).
+const soloLectura = computed(() => isEdit.value && !puede('certificados.editar'))
 
 const estado = computed(() => {
   const cert = ficha.value

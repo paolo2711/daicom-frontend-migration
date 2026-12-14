@@ -11,7 +11,7 @@
       
       <v-spacer/>
       
-      <v-tooltip location="bottom">
+      <v-tooltip v-if="puedeIrAOrden" location="bottom">
         <template v-slot:activator="{ props }">
           <v-btn icon variant="text" size="small" v-bind="props" @click="irAOrden">
             <v-icon size="small">mdi-open-in-new</v-icon>
@@ -27,6 +27,7 @@
     </v-card-text>
 
     <v-card-text v-else class="pa-4 bg-surface">
+      <template v-if="veCobros">
       <div class="mb-4">
         <div class="d-flex align-center mb-2">
           <v-icon size="small" color="primary" class="mr-1">mdi-file-document-outline</v-icon>
@@ -61,7 +62,7 @@
                    :aria-label="`${VER_INFORMACION} de ${inv.invoice_number}`" @click="panel.abrir('invoice', inv.id)" />
           </v-sheet>
 
-          <v-btn v-if="facturas.length > VISIBLES" variant="text" size="small" block
+          <v-btn v-if="facturas.length > VISIBLES && puedeIrAOrden" variant="text" size="small" block
                  class="text-caption" @click="irAOrden">
             + {{ facturas.length - VISIBLES }} más · Ver en Órdenes
           </v-btn>
@@ -98,7 +99,7 @@
             </component>
           </v-sheet>
 
-          <v-btn v-if="abonos.length > VISIBLES" variant="text" size="small" block
+          <v-btn v-if="abonos.length > VISIBLES && puedeIrAOrden" variant="text" size="small" block
                  class="text-caption" @click="irAOrden">
             + {{ abonos.length - VISIBLES }} más · Ver en Órdenes
           </v-btn>
@@ -125,8 +126,9 @@
 
         <span v-else class="text-caption text-medium-emphasis">Se cobra al emitir la factura.</span>
       </template>
-      
-      <div class="d-flex justify-end mt-4">
+      </template>
+
+      <div class="d-flex justify-end" :class="{ 'mt-4': veCobros }">
         <v-btn color="primary" variant="flat" size="small" rounded="lg"
                class="font-weight-bold text-none px-4"
                prepend-icon="mdi-checkbox-multiple-marked-outline"
@@ -142,6 +144,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBillingPanel } from '@/composables/useBillingPanel'
+import { usePermissions } from '@/composables/usePermissions'
 import OrderDataService from '@/services/orders/orderDataService.js'
 import { VER_INFORMACION } from '@/utils/billing/acciones'
 import { fechaCorta } from '@/utils/dates'
@@ -158,11 +161,16 @@ defineEmits(['cerrar-tarjeta', 'seleccionar-orden'])
 const router = useRouter()
 
 const panel = useBillingPanel()
+// Comprobantes y abonos son de «Ver facturas»; sin el, la tarjeta queda con la orden y sus equipos.
+const { puede, puedeIr } = usePermissions()
+const veCobros = puede('facturas.ver')
+const puedeIrAOrden = computed(() => puedeIr({ path: '/orders' }))
 
-const loading = ref(true)
+const loading = ref(veCobros)
 const orderData = ref({})
 
 const fetchOrderData = () => {
+  if (!veCobros) return
   loading.value = true
   OrderDataService.getResumen(props.orderId)
     .then(res => { orderData.value = res.data || {} })

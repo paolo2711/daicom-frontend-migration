@@ -12,7 +12,7 @@
         <span class="mr-auto">
           Equipos <span class="text-medium-emphasis font-weight-regular">({{ equipments.length }})</span>
         </span>
-        <paginated-autocomplete ref="buscador" v-model="buscado" lista="inventario"
+        <paginated-autocomplete v-if="!soloLectura" ref="buscador" v-model="buscado" lista="inventario"
                                 :exclude-ids="equipments.map(e => e.equipment_id)"
                                 label="Agregar del inventario" :return-object="false" prepend-inner-icon="mdi-magnify"
                                 density="compact" variant="outlined" hide-details class="buscador-de-equipo"
@@ -71,6 +71,7 @@
 
 <script setup>
 import { ref, computed, watch, nextTick, defineAsyncComponent } from 'vue'
+import { useReadOnly } from '@/composables/useReadOnly'
 import PaginatedAutocomplete from '@/components/commonComponents/PaginatedAutocomplete.vue'
 import AddNewButton from '@/components/commonComponents/AddNewButton.vue'
 import DetailEmpty from '@/components/shared/DetailEmpty.vue'
@@ -95,6 +96,7 @@ const props = defineProps({
   opcionesDelPanel: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['update-list'])
+const soloLectura = useReadOnly()
 const { puede } = usePermissions()
 
 const equipments = ref([])

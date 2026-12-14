@@ -97,6 +97,7 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import { useTheme } from 'vuetify'
 import { useRouter } from 'vue-router'
+import { usePermissions } from '@/composables/usePermissions'
 import { useNotificationStore } from '@/stores/notificationStore'
 import { useAppStore } from '@/stores/appStore'
 import { iconForCategory as iconoCategoria, toneForCategory } from '@/services/notifications/categoryIcons'
@@ -107,6 +108,7 @@ const store = useNotificationStore()
 const appStore = useAppStore()
 const theme = useTheme()
 const router = useRouter()
+const { puedeIr } = usePermissions()
 const isDark = computed(() => theme.global.current.value.dark)
 const listEl = ref(null)
 
@@ -163,18 +165,19 @@ const RUTAS = {
 const RUTAS_CATEGORIA = {
   firma_solicitada: () => ({ path: '/certificates', query: { pildora: 'signature_requested', desde: '', hasta: '' } }),
 }
+// Una pantalla que el usuario no puede abrir no se intenta: la guarda lo mandaria a Inicio.
+const destinoDe = (n) => {
+  const rutaCat = RUTAS_CATEGORIA[n.category]
+  if (rutaCat) return rutaCat()
+  const ruta = RUTAS[n.target_type]
+  return ruta && n.target_id ? ruta(n.target_id) : null
+}
 const abrir = (n) => {
   store.markRead(n)
-  const rutaCat = RUTAS_CATEGORIA[n.category]
-  if (rutaCat) {
+  const destino = destinoDe(n)
+  if (destino && puedeIr(destino)) {
     store.close()
-    router.push(rutaCat()).catch(() => {})
-    return
-  }
-  const ruta = RUTAS[n.target_type]
-  if (ruta && n.target_id) {
-    store.close()
-    router.push(ruta(n.target_id)).catch(() => {})
+    router.push(destino).catch(() => {})
   }
 }
 </script>

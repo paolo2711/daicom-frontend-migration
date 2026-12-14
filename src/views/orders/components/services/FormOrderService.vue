@@ -10,11 +10,11 @@
     <template #lista>
       <div class="titulo-de-hoja titulo-principal flex-wrap ga-2 py-2">
         <span class="mr-auto">Equipos <span class="text-medium-emphasis font-weight-regular">({{ equipments.length }})</span></span>
-        <paginated-autocomplete ref="buscador" v-model="buscado" lista="equipos" label="Agregar equipo del catálogo" :return-object="false"
+        <paginated-autocomplete v-if="!soloLectura" ref="buscador" v-model="buscado" lista="equipos" label="Agregar equipo del catálogo" :return-object="false"
                                 item-title="name" item-value="id" prepend-inner-icon="mdi-magnify"
                                 density="compact" variant="outlined" hide-details class="buscador-de-equipo"
                                 @selected="agregar" />
-        <v-text-field v-model="correlativo" label="Certificado existente" type="number" class="campo-corto"
+        <v-text-field v-if="!soloLectura" v-model="correlativo" label="Certificado existente" type="number" class="campo-corto"
                       density="compact" variant="outlined" hide-details @keyup.enter="vincular">
           <template #append-inner>
             <v-btn icon size="small" variant="text" color="primary" :loading="buscandoCertificado" @click="vincular">
@@ -73,6 +73,7 @@
 
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, getCurrentInstance } from 'vue'
+import { useReadOnly } from '@/composables/useReadOnly'
 import PaginatedAutocomplete from '@/components/commonComponents/PaginatedAutocomplete.vue'
 import AddNewButton from '@/components/commonComponents/AddNewButton.vue'
 import DetailEmpty from '@/components/shared/DetailEmpty.vue'
@@ -103,6 +104,7 @@ const props = defineProps({
   opcionesDelPanel: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['update-list'])
+const soloLectura = useReadOnly()
 
 const { appContext } = getCurrentInstance()
 const $swal = appContext.config.globalProperties.$swal

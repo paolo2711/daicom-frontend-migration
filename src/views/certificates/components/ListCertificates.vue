@@ -442,7 +442,7 @@ import StateLegend         from '@/components/shared/StateLegend.vue'
 import { tieneExcelBase }  from '@/utils/certificates/excelBase'
 import { estaEntregado } from '@/utils/certificates/entrega'
 import { NUBE_DESACTUALIZADA, ESTADOS, estadoDe, vivo } from '@/utils/certificates/estado'
-import { ABONADO, ANULADA, CREDITO, DEUDA, EXCEDIDO, PAGADO } from '@/utils/orders/estado'
+import { ABONADO, ANULADA, CREDITO, DEUDA, EXCEDIDO, PAGADO, POR_DEPOSITAR } from '@/utils/orders/estado'
 import { TIPOS_CERTIFICADO } from '@/utils/certificates/tipos'
 import { datosDelEquipo } from '@/utils/equipments/datos'
 import { ACCIONES_CERTIFICADO } from '@/utils/certificates/acciones'
@@ -659,6 +659,9 @@ function seleccionarTodaLaOrden (orderId) {
 
 // ---  SEMAFORO INTELIGENTE (FINANCIERO + OPERATIVO) ---
 
+// Lo que falte despues (depositar, devolver) no cambia que el cliente ya pago.
+const COBRADA = [PAGADO, POR_DEPOSITAR, EXCEDIDO]
+
 // Sin «Ver facturas» el back no manda el cobro: el punto dice solo si la orden esta anulada.
 const getSemaforoColor = (item) => {
   const orden = ordenDe(item)
@@ -669,7 +672,7 @@ const getSemaforoColor = (item) => {
   if (orden.order_requiere_pago === false) return 'success'
 
   if (orden.order_estado === CREDITO) return 'teal'  // No se cobra hasta que vence
-  if ([PAGADO, EXCEDIDO].includes(orden.order_estado)) return 'success'
+  if (COBRADA.includes(orden.order_estado)) return 'success'
   if ([DEUDA, ABONADO].includes(orden.order_estado)) return 'warning'
 
   // Sin factura ni cobro.
@@ -684,7 +687,7 @@ const getSemaforoText = (item) => {
   if (orden.order_requiere_pago === false) return 'Sin cargo, no se cobra'
 
   if (orden.order_estado === CREDITO) return `A crédito · vence ${fechaCorta(orden.order_vence)}`
-  if ([PAGADO, EXCEDIDO].includes(orden.order_estado)) return 'Cobrada'
+  if (COBRADA.includes(orden.order_estado)) return 'Cobrada'
   if (orden.order_estado === ABONADO) return 'Abono parcial, falta cobrar'
   if (orden.order_estado === DEUDA) return 'Falta cobrar'
 

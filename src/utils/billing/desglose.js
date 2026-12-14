@@ -1,4 +1,4 @@
-import { DEPOSITADA, POR_DEPOSITAR, formaDePago } from '@/utils/billing/facturas'
+import { DETRACCION_DEPOSITADA, DETRACCION_POR_DEPOSITAR, formaDePago } from '@/utils/billing/facturas'
 import { fechaCorta } from '@/utils/dates'
 import { monto } from '@/utils/money'
 
@@ -11,10 +11,10 @@ function loQueQueda (saldo, moneda) {
 
 // Lo que deposita DAICOM cuando el cliente pago el total: va debajo de la raya, no se le cobra. Siempre en soles.
 function autodetraccionDe (factura) {
-  if (factura.estado_de_la_detraccion === POR_DEPOSITAR) {
+  if (factura.estado_de_la_detraccion === DETRACCION_POR_DEPOSITAR) {
     return { titulo: 'Autodetracción', detalle: 'por depositar', valor: monto(factura.detraccion_en_soles, 'PEN') }
   }
-  if (factura.estado_de_la_detraccion === DEPOSITADA) {
+  if (factura.estado_de_la_detraccion === DETRACCION_DEPOSITADA) {
     return { titulo: 'Autodetracción', detalle: `depositada ${fechaCorta(factura.autodetraccion.payment_date)}`,
              valor: monto(factura.autodetraccion.amount, 'PEN') }
   }

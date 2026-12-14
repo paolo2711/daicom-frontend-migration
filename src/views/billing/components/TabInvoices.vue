@@ -151,7 +151,7 @@ import InvoiceMappers from '@/mappers/invoiceMappers'
 import BillingDataService from '@/services/billing/billingDataService'
 import { accionesDeFactura } from '@/utils/billing/acciones'
 import {
-  EMITIR, FILTRO_DE_ESTADO, FILTRO_DE_ORDEN, FILTRO_DE_ORIGEN, PILDORAS_DE_FACTURAS, POR_DEPOSITAR, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, estadoDe, montoDe, tipoDe,
+  DETRACCION_SIN_CONSTANCIA, EMITIR, FILTRO_DE_ESTADO, FILTRO_DE_ORDEN, FILTRO_DE_ORIGEN, PILDORAS_DE_FACTURAS, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, estadoDe, montoDe, tipoDe,
 } from '@/utils/billing/facturas'
 import { ACEPTADA, ESTADOS as ESTADOS_SUNAT } from '@/utils/billing/sunat'
 import { fechaCorta } from '@/utils/dates'
@@ -170,7 +170,7 @@ const { puede } = usePermissions()
 const panel = useBillingPanel()
 
 const DETRACCION = [{ title: 'Con detracción', value: 'si' }, { title: 'Sin detracción', value: 'no' },
-                    { title: 'Autodetracción por depositar', value: POR_DEPOSITAR }]
+                    { title: 'Falta la constancia', value: DETRACCION_SIN_CONSTANCIA }]
 
 const EN_LA_LISTA_ANGOSTA = ['numero', 'cliente', 'cobro']
 const columnas = computed(() => [
@@ -188,9 +188,10 @@ const cargando = ref(false)
 const { opciones, alInicio } = usePage(() => recargar())
 const filtros = ref({ q: '', pildora: null, cliente: null, desde: '', hasta: '', estado: null, currency: null,
                       detraccion: null, orden: null, origen: null })
-useRouteFilters(({ q, pildora }) => {
+useRouteFilters(({ q, pildora, estado }) => {
   filtros.value.q = q || ''
   filtros.value.pildora = pildora || null
+  filtros.value.estado = estado ? Number(estado) : null
 })
 const alternarPildora = (valor) => { filtros.value.pildora = filtros.value.pildora === valor ? null : valor }
 const { rango, aplicarRango, limpiarRango } = useDateRangeFilter(filtros)

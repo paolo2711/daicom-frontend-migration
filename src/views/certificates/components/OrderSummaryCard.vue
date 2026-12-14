@@ -53,6 +53,7 @@
                 <span class="text-body-2 font-weight-bold">{{ inv.invoice_number || 'Sin número' }}</span>
                 <span class="text-caption text-medium-emphasis">{{ fechaCorta(inv.invoice_date) || 'Sin fecha' }}</span>
                 <span v-if="vencimiento(inv)" class="text-caption text-medium-emphasis">{{ vencimiento(inv) }}</span>
+                <span v-if="inv.estado === POR_DEPOSITAR" class="text-caption text-warning">Autodetracción por depositar</span>
                 <span v-if="!inv.pdf_url" class="text-caption text-medium-emphasis">Sin PDF</span>
               </div>
               <span class="text-body-2 font-weight-bold">{{ monto(inv.amount, inv.currency) }}</span>
@@ -151,6 +152,7 @@ import { fechaCorta } from '@/utils/dates'
 import { formaDePago } from '@/utils/billing/facturas'
 import { monto } from '@/utils/money'
 import { vencimiento } from '@/utils/orders/cobro'
+import { POR_DEPOSITAR } from '@/utils/orders/estado'
 
 const props = defineProps({
   orderId: { type: Number, required: true },

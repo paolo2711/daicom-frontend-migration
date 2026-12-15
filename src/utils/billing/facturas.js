@@ -97,20 +97,44 @@ export const nombreDe = (factura) =>
 
 export const anulada = (factura) => factura.estado === ANULADA
 
+export const LEYENDA_DE_LA_BARRA = {
+  sin_constancia: { texto: 'Detracción sin constancia' },
+  depositada: { texto: 'Detracción depositada', color: 'info' },
+  abonado: { texto: 'Abonado', color: 'success' },
+}
+
+// La barra vale el total de la factura; lo que no pintan sus tramos es lo que falta. Con autodetraccion el
+// cliente pago todo a DAICOM: va entero en lo abonado.
+function tramosDe (factura) {
+  const deDaicom = [DETRACCION_POR_DEPOSITAR, DETRACCION_DEPOSITADA].includes(factura.estado_de_la_detraccion)
+  const tramos = [{ clase: 'abonado', valor: factura.abonado }]
+  if (!deDaicom) {
+    tramos.unshift({ clase: 'sin-constancia', valor: factura.detraccion_sin_constancia },
+                   { clase: 'depositada', valor: factura.detraccion_con_constancia })
+  }
+  const total = factura.a_recibir + factura.detraccion_sin_constancia
+  let libre = 100
+  return tramos.filter(tramo => tramo.valor > 0 && total > 0).map((tramo) => {
+    const ancho = Math.min(libre, (tramo.valor / total) * 100)
+    libre -= ancho
+    return { clase: tramo.clase, ancho }
+  })
+}
+
 // La columna Cobro: cuanto falta y la barra. Debajo, solo lo que se aparta de lo normal.
 export function cobroDe (factura) {
   const { abonado: pagado, saldo_pendiente: saldo, currency } = factura
   const neto = factura.a_recibir - factura.detraccion_con_constancia
   const abonos = `${factura.cantidad_de_abonos} ${factura.cantidad_de_abonos === 1 ? 'abono' : 'abonos'}`
-  if (anulada(factura)) return { texto: 'Anulada', detalle: pagado > 0 ? abonos : '', porcentaje: null }
-  const porcentaje = neto > 0 ? Math.min(100, Math.round((pagado / neto) * 100)) : 0
+  if (anulada(factura)) return { texto: 'Anulada', detalle: pagado > 0 ? abonos : '', tramos: null }
+  const tramos = tramosDe(factura)
   if (factura.estado === POR_DEPOSITAR) {
-    return { texto: `Por depositar ${monto(factura.detraccion_en_soles, 'PEN')}`, porcentaje, tono: 'warning',
+    return { texto: `Por depositar ${monto(factura.detraccion_en_soles, 'PEN')}`, tramos, tono: 'warning',
              detalle: saldo < 0 ? `Pagado de más ${monto(-saldo, currency)}` : '' }
   }
-  if (saldo < 0) return { texto: `Excedido ${monto(-saldo, currency)}`, porcentaje, tono: 'warning' }
-  if (saldo === 0 && pagado > 0) return { texto: 'Pagada', porcentaje, tono: 'success' }
-  return { texto: `Falta ${monto(saldo, currency)}`, porcentaje,
+  if (saldo < 0) return { texto: `Excedido ${monto(-saldo, currency)}`, tramos, tono: 'warning' }
+  if (saldo === 0 && pagado > 0) return { texto: 'Pagada', tramos, tono: 'success' }
+  return { texto: `Falta ${monto(saldo, currency)}`, tramos,
            detalle: pagado > 0 ? `Abonado ${importe(pagado)} de ${importe(neto)}` : '' }
 }
 

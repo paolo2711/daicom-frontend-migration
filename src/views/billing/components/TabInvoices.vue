@@ -102,8 +102,10 @@
             <div class="font-weight-medium text-no-wrap" :class="cobroDe(item).tono && `text-${cobroDe(item).tono}`">
               {{ cobroDe(item).texto }}
             </div>
-            <v-progress-linear v-if="cobroDe(item).porcentaje !== null" :model-value="cobroDe(item).porcentaje"
-                               color="success" bg-color="grey" rounded height="4" class="my-1" />
+            <div v-if="cobroDe(item).tramos" class="barra-de-cobro my-1">
+              <div v-for="tramo in cobroDe(item).tramos" :key="tramo.clase" :class="tramo.clase"
+                   :style="{ width: `${tramo.ancho}%` }" />
+            </div>
             <div v-if="cobroDe(item).detalle" class="text-caption text-no-wrap text-medium-emphasis">
               {{ cobroDe(item).detalle }}
             </div>
@@ -117,6 +119,7 @@
     </pdf-split-view>
 
     <state-legend titulo="Cobro:" :estados="TONOS_DE_FACTURA" />
+    <state-legend titulo="Barra:" :estados="LEYENDA_DE_LA_BARRA" />
     <state-legend titulo="Tipos:" :estados="TIPOS" />
 
     <action-menu v-model:menu="menu" :acciones="accionesDeFactura(menu.filas)"
@@ -152,7 +155,7 @@ import InvoiceMappers from '@/mappers/invoiceMappers'
 import BillingDataService from '@/services/billing/billingDataService'
 import { accionesDeFactura } from '@/utils/billing/acciones'
 import {
-  CONSTANCIAS, DETRACCION_SIN_CONSTANCIA, EMITIR, FILTRO_DE_ESTADO, FILTRO_DE_ORDEN, FILTRO_DE_ORIGEN, PILDORAS_DE_FACTURAS, SUBIR, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, estadoDe, montoDe, tipoDe,
+  CONSTANCIAS, DETRACCION_SIN_CONSTANCIA, EMITIR, FILTRO_DE_ESTADO, FILTRO_DE_ORDEN, FILTRO_DE_ORIGEN, LEYENDA_DE_LA_BARRA, PILDORAS_DE_FACTURAS, SUBIR, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, estadoDe, montoDe, tipoDe,
 } from '@/utils/billing/facturas'
 import { ACEPTADA, ESTADOS as ESTADOS_SUNAT } from '@/utils/billing/sunat'
 import { fechaCorta } from '@/utils/dates'
@@ -270,3 +273,11 @@ const NUEVO = {
 }
 defineExpose({ nuevo: (opcion) => NUEVO[opcion]() })
 </script>
+
+<style scoped>
+.barra-de-cobro { display: flex; gap: 1px; height: 4px; border-radius: 2px; overflow: hidden;
+  background: rgba(158, 158, 158, 0.12); }
+.depositada { background: rgb(var(--v-theme-info)); }
+.sin-constancia { background: rgba(var(--v-theme-on-surface), 0.5); }
+.abonado { background: rgb(var(--v-theme-success)); }
+</style>

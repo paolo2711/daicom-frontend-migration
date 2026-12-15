@@ -278,6 +278,6 @@ defineExpose({ nuevo: (opcion) => NUEVO[opcion]() })
 .barra-de-cobro { display: flex; gap: 1px; height: 4px; border-radius: 2px; overflow: hidden;
   background: rgba(158, 158, 158, 0.12); }
 .depositada { background: rgb(var(--v-theme-info)); }
-.sin-constancia { background: rgba(var(--v-theme-on-surface), 0.5); }
+.sin-depositar { background: rgba(var(--v-theme-on-surface), 0.5); }
 .abonado { background: rgb(var(--v-theme-success)); }
 </style>

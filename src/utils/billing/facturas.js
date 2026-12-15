@@ -98,19 +98,20 @@ export const nombreDe = (factura) =>
 export const anulada = (factura) => factura.estado === ANULADA
 
 export const LEYENDA_DE_LA_BARRA = {
-  sin_constancia: { texto: 'Detracción sin constancia' },
+  sin_depositar: { texto: 'Detracción sin depositar' },
   depositada: { texto: 'Detracción depositada', color: 'info' },
   abonado: { texto: 'Abonado', color: 'success' },
 }
 
-// La barra vale el total de la factura; lo que no pintan sus tramos es lo que falta. Con autodetraccion el
-// cliente pago todo a DAICOM: va entero en lo abonado.
+// La barra vale el total de la factura y la detraccion tiene su tramo: lo depositado y lo que falta depositar.
+// Con autodetraccion el cliente pago todo a DAICOM: va entero en lo abonado.
 function tramosDe (factura) {
   const deDaicom = [DETRACCION_POR_DEPOSITAR, DETRACCION_DEPOSITADA].includes(factura.estado_de_la_detraccion)
   const tramos = [{ clase: 'abonado', valor: factura.abonado }]
   if (!deDaicom) {
-    tramos.unshift({ clase: 'sin-constancia', valor: factura.detraccion_sin_constancia },
-                   { clase: 'depositada', valor: factura.detraccion_con_constancia })
+    const depositada = Math.min(factura.detraccion_con_constancia, factura.detraccion_amount)
+    tramos.unshift({ clase: 'depositada', valor: depositada },
+                   { clase: 'sin-depositar', valor: factura.detraccion_sin_depositar })
   }
   const total = factura.a_recibir + factura.detraccion_sin_constancia
   let libre = 100

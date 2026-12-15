@@ -12,10 +12,11 @@
         style="max-width: 18.75rem;"
       />
       <v-spacer />
+      <v-btn v-if="puedeVerPrecios" variant="tonal" prepend-icon="mdi-file-download-outline"
+             @click="descargaModalRef?.open()">
+        Descargar precios
+      </v-btn>
       <template v-if="puedeEditar">
-        <v-btn variant="tonal" prepend-icon="mdi-file-download-outline" @click="descargaModalRef?.open()">
-          Descargar precios
-        </v-btn>
         <v-btn variant="tonal" prepend-icon="mdi-file-upload-outline" @click="preciosModalRef?.open()">
           Subir precios
         </v-btn>
@@ -118,7 +119,9 @@ const preciosModalRef = ref(null)
 const descargaModalRef = ref(null)
 
 // Ver el catalogo es para todos; cambiarlo, con el permiso.
-const puedeEditar = usePermissions().puede('catalogo.editar')
+const { puede } = usePermissions()
+const puedeEditar = puede('catalogo.editar')
+const puedeVerPrecios = puede('catalogo.ver_precios')
 
 const headers = [
   { title: 'Equipo', key: 'nombre_tecnico', sortable: false },

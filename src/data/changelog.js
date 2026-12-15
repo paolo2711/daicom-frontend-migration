@@ -19,6 +19,20 @@
 // Convencion de version: MAYOR.modulo.arreglosGrandes.arreglosChicos
 export const CHANGELOG = [
   {
+    version: '3.11.8.1',
+    fecha: '2026-12-15',
+    cambio: [
+      'Facturas: la barra de Cobro abarca todo el total de la factura, con la detracción depositada en azul y la que falta depositar en gris.',
+      'Facturas: el Excel dice «con diferencia» cuando lo depositado de detracción no es lo que corresponde.',
+      'Equipos: «Descargar precios» aparece para quien puede ver los precios, aunque no pueda editarlos.',
+    ],
+    arreglo: [
+      'Equipos: los precios de los servicios solo los ve quien tiene permiso para verlos.',
+      'Facturas: una factura con solo la detracción depositada ya no sale «Abonado».',
+      'Facturas: al subir una constancia de detracción ya no se avisa diferencia por los céntimos que SUNAT redondea.',
+    ],
+  },
+  {
     version: '3.11.8.0',
     fecha: '2026-12-15',
     nuevo: [

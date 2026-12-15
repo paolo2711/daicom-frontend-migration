@@ -3,12 +3,18 @@
     <div class="d-flex flex-wrap align-center ga-2 columna-de-trabajo">
       <slot name="inicio" />
       <v-spacer />
-      <v-btn variant="flat" class="font-weight-bold px-4" @click="emit('cancelar')">Cancelar</v-btn>
-      <v-btn v-if="vista" variant="tonal" class="font-weight-bold px-4" prepend-icon="mdi-file-eye-outline"
-             :loading="vista.armando" :disabled="!listo" @click="vista.ver">Vista previa</v-btn>
-      <slot name="extra" />
-      <v-btn color="primary" variant="flat" class="font-weight-bold px-4" :prepend-icon="icono"
-             :loading="ocupado" :disabled="!listo" @click="emit('confirmar')">{{ accion }}</v-btn>
+      <template v-if="soloLectura">
+        <span class="text-body-2 text-medium-emphasis">{{ soloLectura }}</span>
+        <v-btn variant="flat" class="font-weight-bold px-4" @click="emit('cancelar')">Cerrar</v-btn>
+      </template>
+      <template v-else>
+        <v-btn variant="flat" class="font-weight-bold px-4" @click="emit('cancelar')">Cancelar</v-btn>
+        <v-btn v-if="vista" variant="tonal" class="font-weight-bold px-4" prepend-icon="mdi-file-eye-outline"
+               :loading="vista.armando" :disabled="!listo" @click="vista.ver">Vista previa</v-btn>
+        <slot name="extra" />
+        <v-btn color="primary" variant="flat" class="font-weight-bold px-4" :prepend-icon="icono"
+               :loading="ocupado" :disabled="!listo" @click="emit('confirmar')">{{ accion }}</v-btn>
+      </template>
     </div>
   </v-card-actions>
 
@@ -36,6 +42,8 @@ const props = defineProps({
   // Cuando desde la vista previa se confirma otra cosa que desde el pie.
   accionEnVista: { type: String, default: '' },
   iconoEnVista: { type: String, default: '' },
+  // Abierto solo para ver: por que y donde se cambia, en lugar de guardar.
+  soloLectura: { type: String, default: '' },
 })
 const emit = defineEmits(['cancelar', 'confirmar', 'confirmar-en-vista'])
 

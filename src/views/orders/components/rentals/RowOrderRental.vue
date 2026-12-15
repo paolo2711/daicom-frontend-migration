@@ -10,7 +10,7 @@
     </td>
     <td :class="{ 'text-medium-emphasis': !eq.departure_date }">{{ fechaCorta(eq.departure_date) || '—' }}</td>
     <td class="text-right">
-      <v-btn v-if="seQuitaElAlquiler(eq)" icon="mdi-delete" variant="text" size="x-small" color="red"
+      <v-btn v-if="seQuitaElAlquiler(eq) && !soloLectura" icon="mdi-delete" variant="text" size="x-small" color="red"
              density="comfortable" title="Quitar" @click.stop="emit('borrar', indice)" />
     </td>
   </tr>
@@ -21,8 +21,10 @@ import EquipmentCode from '@/components/shared/EquipmentCode.vue'
 import EquipmentPhoto from '@/components/shared/EquipmentPhoto.vue'
 import { fechaCorta } from '@/utils/dates'
 import { ESTADOS_ALQUILER, seQuitaElAlquiler } from '@/utils/orders/alquiler'
+import { useReadOnly } from '@/composables/useReadOnly'
 
 // Una fila de FormOrderRental, solo para leer: se edita en PanelOrderRental.
+const soloLectura = useReadOnly()
 defineProps({
   eq: { type: Object, required: true },
   indice: { type: Number, required: true },

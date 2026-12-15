@@ -53,13 +53,14 @@
 
                 <div class="botones mt-3">
                   <v-btn color="primary" variant="flat" size="small" class="text-none" prepend-icon="mdi-cash-plus"
-                         @click="abrirAbonos(factura)">Abonar</v-btn>
+                         @click="panel.ejecutar('invoice', 'abonos', factura)">Abonar</v-btn>
                   <v-btn v-if="factura.pdf_url" variant="tonal" size="small" class="text-none"
                          prepend-icon="mdi-file-pdf-box" @click="abrirEnOtraPestana(factura.pdf_url)">PDF</v-btn>
-                  <v-btn v-if="factura.se_edita" variant="tonal" size="small" class="text-none"
-                         prepend-icon="mdi-pencil" @click="abrirEdicion(factura)">Editar</v-btn>
-                  <v-btn v-if="factura.es_fiscal && !varias" variant="tonal" size="small" class="text-none"
-                         prepend-icon="mdi-link-off" @click="quitar(factura)">Desvincular</v-btn>
+                  <v-btn v-if="factura.es_fiscal && panel.puedeVer" variant="tonal" size="small" class="text-none"
+                         prepend-icon="mdi-information" @click="panel.abrir('invoice', factura)">
+                    {{ VER_INFORMACION }}</v-btn>
+                  <v-btn v-if="!factura.es_fiscal && factura.se_edita" variant="tonal" size="small" class="text-none"
+                         prepend-icon="mdi-pencil" @click="editarInterna(factura)">Editar</v-btn>
                 </div>
               </div>
             </v-expand-transition>
@@ -80,17 +81,15 @@
         </paginated-autocomplete>
       </div>
 
-      <div v-if="acciones.length" class="d-flex flex-wrap ga-2 pa-3 border-t-thin flex-shrink-0">
-        <v-btn v-for="(a, i) in acciones" :key="a.clave" class="flex-grow-1 text-none" :prepend-icon="a.icono"
+      <div v-if="acciones.length" class="acciones pa-3 border-t-thin flex-shrink-0">
+        <v-btn v-for="(a, i) in acciones" :key="a.clave" class="text-none" :prepend-icon="a.icono"
                :color="i === 0 ? 'primary' : undefined" :variant="i === 0 ? 'flat' : 'tonal'"
                @click="hacer(a.clave)">{{ a.texto }}</v-btn>
       </div>
     </template>
 
-    <dialog-invoice-payments v-model="enAbonos" :invoice="conAbonos" @close="enAbonos = false" />
     <dialog-upload-invoices v-model="subiendo" :orders="aCobrar" @guardadas="recargar" />
     <dialog-sin-comprobante v-model="marcando" :orders="aCobrar" @marcada="cobrarYa" />
-    <dialog-upload-invoices v-model="editandoSubida" :invoice-to-edit="enEdicion" @guardadas="recargar" />
     <dialog-sin-comprobante v-model="editandoInterna" :invoice-to-edit="enEdicion" @guardada="recargar" />
   </v-card>
 </template>
@@ -101,12 +100,14 @@ import { desgloseDeFactura, desgloseDeOrden } from '@/utils/billing/desglose'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import PaginatedAutocomplete from '@/components/commonComponents/PaginatedAutocomplete.vue'
 import DetailEmpty from '@/components/shared/DetailEmpty.vue'
+import { useBillingPanel } from '@/composables/useBillingPanel'
 import { useOpenRow } from '@/composables/useCurrentRows'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import InvoiceMappers from '@/mappers/invoiceMappers'
 import BillingDataService from '@/services/billing/billingDataService'
 import OrderDataService from '@/services/orders/orderDataService'
-import { desvincular, estadoDe, montoDe, nombreDe, tipoDe, vincular } from '@/utils/billing/facturas'
+import { VER_INFORMACION } from '@/utils/billing/acciones'
+import { estadoDe, montoDe, nombreDe, tipoDe, vincular } from '@/utils/billing/facturas'
 import { fechaCorta } from '@/utils/dates'
 import { CAMPO } from '@/utils/fields'
 import { monto } from '@/utils/money'
@@ -115,7 +116,6 @@ import { SIN_COMPROBANTE, marcaDe } from '@/utils/orders/sinFactura'
 import { abrirEnOtraPestana } from '@/utils/pdf'
 import DialogSinComprobante from '@/views/billing/components/DialogSinComprobante.vue'
 import DialogUploadInvoices from '@/views/billing/components/DialogUploadInvoices.vue'
-import DialogInvoicePayments from '@/views/billing/components/DialogInvoicePayments.vue'
 import { SUBIR } from '@/utils/orders/acciones'
 import { leerPagina, porPagina } from '@/utils/pagination'
 
@@ -210,25 +210,13 @@ async function vincularA (factura) {
   else recargar()
 }
 
-async function quitar (factura) {
-  if (await desvincular(factura, aCobrar.value[0])) recargar()
-}
-
-const enAbonos = ref(false)
-const conAbonos = useOpenRow(facturas)
-function abrirAbonos (factura) {
-  conAbonos.value = factura
-  enAbonos.value = true
-}
-
-// La subida se edita en la pantalla de subida; la interna, solo su monto.
-const editandoSubida = ref(false)
+// Abonos y lo demas de una factura van por su panel; la de sin comprobante solo edita su monto aca.
+const panel = useBillingPanel()
 const editandoInterna = ref(false)
 const enEdicion = useOpenRow(facturas)
-function abrirEdicion (factura) {
+function editarInterna (factura) {
   enEdicion.value = factura
-  if (factura.es_fiscal) editandoSubida.value = true
-  else editandoInterna.value = true
+  editandoInterna.value = true
 }
 
 // Subir la de KeyFacil y marcar sin comprobante abren su formulario aca; lo demas lo hace la pantalla de ordenes.
@@ -244,7 +232,7 @@ async function hacer (clave) {
 async function cobrarYa () {
   await recargar()
   const interna = facturas.value.find(f => !f.es_fiscal)
-  if (interna) abrirAbonos(interna)
+  if (interna) panel.ejecutar('invoice', 'abonos', interna)
 }
 
 watch(() => aCobrar.value.map(o => o.id).join(','), () => {
@@ -264,7 +252,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.panel-cobro { max-height: 85vh; }
+.panel-cobro { max-height: 85vh; container-type: inline-size; }
 .cuerpo { overflow-y: auto; min-height: 0; }
 /* Lo de la orden anterior se queda, apagado, hasta que llega lo nuevo: el panel no cambia de alto al cargar. */
 .cargando { opacity: 0.5; pointer-events: none; }
@@ -274,8 +262,13 @@ onUnmounted(() => {
 .cabeza { cursor: pointer; }
 .cabeza:hover { background: rgba(var(--v-theme-on-surface), 0.04); }
 .detalle { border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity)); padding-top: 0.5rem; }
-.botones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.botones > * { flex: 1 1 auto; }
+.botones { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5rem; }
+.acciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.acciones > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* Desde 34rem entran en fila los tres del comprobante y «Quitar sin comprobante» en media fila. */
+@container (max-width: 34rem) {
+  .botones, .acciones { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+}
 .total-de-la-orden {
   padding-bottom: 0.75rem;
   border-bottom: thin solid rgba(var(--v-border-color), var(--v-border-opacity));

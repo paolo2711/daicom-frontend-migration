@@ -187,6 +187,10 @@ function llenar (guardada) {
   ordenes.value = guardada.ordenes
   datos.value = { ...datos.value, ...guardada.datos,
                   items: guardada.datos.items.map(item => ({ ...itemDeGuia(), ...item })) }
+  // Una plantilla o un borrador con un motivo que no se emite queda sin motivo, para elegirlo.
+  if (!motivos.value.some(m => m.codigo === datos.value.motivo.codigo)) {
+    datos.value.motivo = { codigo: null, descripcion: '' }
+  }
   elegido.value = null
 }
 

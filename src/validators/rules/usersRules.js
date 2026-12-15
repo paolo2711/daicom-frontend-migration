@@ -42,7 +42,7 @@ export default {
             (v) => !v || /.+@.+\..+/.test(v) || "El correo debe ser válido",
         ]
     },
-    user_kind_rules() {
+    user_rol_rules() {
         return [
             v => !!v || "Rol es requerido",
         ]

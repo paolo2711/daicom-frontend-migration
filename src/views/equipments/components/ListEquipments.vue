@@ -33,6 +33,7 @@
         :items="equipos"
         :items-length="total_equipos"
         :loading="loading"
+        :no-data-text="textoSinDatos"
         item-value="id"
         class="elevation-0 rounded-lg tabla-mejorada bg-surface"
         v-model:page="options.page"
@@ -88,7 +89,6 @@
 
 <script setup>
 import { ref, watch, onMounted } from 'vue'
-import Swal from 'sweetalert2'
 import FluentPagination from '@/components/commonComponents/FluentPagination.vue'
 import TableLoadingOverlay from '@/components/commonComponents/TableLoadingOverlay.vue'
 import ActionMenu from '@/components/shared/ActionMenu.vue'
@@ -101,16 +101,13 @@ import SubirPreciosModal from './SubirPreciosModal.vue'
 
 import EquipmentDataService from '@/services/equipments/equipmentDataService'
 import { useCatalogActions } from '@/composables/useCatalogActions'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { usePermissions } from '@/composables/usePermissions'
 import { usePage } from '@/composables/usePage'
-import { EDITAR_CATALOGO } from '@/utils/equipments/catalogo'
 import { debounce } from '@/utils/debounce'
-import { mensajeDeError } from '@/utils/errors'
 import { leerPagina } from '@/utils/pagination'
 
 const search = ref('')
-const loading = ref(false)
 const equipos = ref([])
 const total_equipos = ref(0)
 const { opciones: options, alInicio } = usePage(() => retrieveAll())
@@ -121,7 +118,7 @@ const preciosModalRef = ref(null)
 const descargaModalRef = ref(null)
 
 // Ver el catalogo es para todos; cambiarlo, con el permiso.
-const puedeEditar = usePermissions().hasAction(EDITAR_CATALOGO)
+const puedeEditar = usePermissions().puede('catalogo.editar')
 
 const headers = [
   { title: 'Equipo', key: 'nombre_tecnico', sortable: false },
@@ -137,22 +134,15 @@ const recargas = ref(0)
 const elegir = (equipo) => { foco.value = equipo; panelAbierto.value = true }
 const cerrar = () => { foco.value = null; panelAbierto.value = false }
 
-const { begin: beginLoad, isLatest: isLatestLoad } = useLatestRequest()
+const { cargando: loading, cargar, textoSinDatos } = useListLoad({ filas: equipos, total: total_equipos, porDefecto: 'No se pudo leer el catálogo.' })
 
 const retrieveAll = () => {
-  loading.value = true
-  const token = beginLoad()
-  EquipmentDataService.getFiltered(options.value.page, options.value.itemsPerPage, search.value).then(res => {
-    if (!isLatestLoad(token)) return
+  return cargar(() => EquipmentDataService.getFiltered(options.value.page, options.value.itemsPerPage, search.value), (res) => {
     const pagina = leerPagina(res.data)
     equipos.value = pagina.filas
     total_equipos.value = pagina.total
     // El elegido sigue elegido con lo que trajo la recarga (su nombre o su cuenta de servicios).
     if (foco.value) foco.value = equipos.value.find(e => e.id === foco.value.id) ?? foco.value
-  }).catch((err) => {
-    Swal.fire({ icon: 'error', title: 'Error', text: mensajeDeError(err, 'No se pudo leer el catálogo.') })
-  }).finally(() => {
-    if (isLatestLoad(token)) loading.value = false
   })
 }
 

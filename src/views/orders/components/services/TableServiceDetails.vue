@@ -14,7 +14,8 @@
       <v-spacer/>
       <v-btn size="x-small" color="primary" variant="flat" class="text-white"
              @click="emit('editar')" :disabled="!viva(order)">
-        <v-icon start size="x-small">mdi-pencil</v-icon> Ver y editar
+        <v-icon start size="x-small">{{ puede('servicios.editar') ? 'mdi-pencil' : 'mdi-eye' }}</v-icon>
+        {{ puede('servicios.editar') ? 'Ver y editar' : 'Ver' }}
       </v-btn>
     </v-toolbar>
 
@@ -27,7 +28,7 @@
     <v-table density="compact" :hover="false" v-else class="bg-transparent">
       <thead>
         <tr class="bg-transparent">
-          <th class="columna-casilla pr-0">
+          <th v-if="veCertificados" class="columna-casilla pr-0">
             <v-checkbox-btn density="compact" :disabled="!marcables.length"
                             :model-value="todasMarcadas" :indeterminate="algunasMarcadas"
                             @update:model-value="marcarTodas" />
@@ -35,7 +36,7 @@
           <th class="text-overline">EXPEDIENTE</th>
           <th class="text-overline">EQUIPO</th>
           <th class="text-overline">SERVICIO</th>
-          <th class="text-center text-overline">DOCUMENTACIÓN</th>
+          <th v-if="veCertificados" class="text-center text-overline">DOCUMENTACIÓN</th>
           <th class="text-center text-overline">ESTADO</th>
           <th></th>
         </tr>
@@ -43,10 +44,10 @@
       <tbody>
         <tr v-for="linea in order.items" :key="linea.id"
             :class="{ 'fila-anulada': lineaAnulada(linea), 'fila-en-menu': enElMenu(linea),
-                      'cursor-pointer': linea.certificate && vivo(linea.certificate) }"
-            @click="linea.certificate && alClicFila($event, linea.certificate)"
+                      'cursor-pointer': veCertificados && linea.certificate && vivo(linea.certificate) }"
+            @click="veCertificados && linea.certificate && alClicFila($event, linea.certificate)"
             @contextmenu="abrirMenu($event, linea, true)">
-          <td class="columna-casilla pr-0">
+          <td v-if="veCertificados" class="columna-casilla pr-0">
             <v-checkbox-btn v-if="linea.certificate" density="compact" :disabled="!vivo(linea.certificate)"
                             :model-value="estaMarcada(linea.certificate)" @update:model-value="alternar(linea.certificate)" />
           </td>
@@ -63,7 +64,7 @@
           </td>
           <td class="text-medium-emphasis">{{ tituloDe(servicioDe(linea), opciones) }}</td>
 
-          <td class="text-center">
+          <td v-if="veCertificados" class="text-center">
             <div v-if="linea.certificate" class="d-flex justify-center align-center">
               <v-btn
                 icon variant="text" density="comfortable" size="x-small" class="mx-1"
@@ -113,7 +114,7 @@
           </td>
         </tr>
         <tr v-if="order.items.length === 0">
-          <td colspan="7" class="text-center text-grey py-6 font-weight-medium">
+          <td :colspan="veCertificados ? 7 : 5" class="text-center text-grey py-6 font-weight-medium">
             No se encontraron equipos registrados en este expediente.
           </td>
         </tr>
@@ -135,11 +136,11 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { usePermissions } from '@/composables/usePermissions'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useRowSelection } from '@/composables/useRowSelection'
 import { useCertificateActions } from '@/composables/useCertificateActions'
 import { useActionCall } from '@/composables/useActionCall'
+import { usePermissions } from '@/composables/usePermissions'
 import { tituloDe, useOrderServices } from '@/composables/useOrderServices'
 import OrderDataService from '@/services/orders/orderDataService'
 import { accionesPara } from '@/utils/actions'
@@ -168,33 +169,35 @@ const emit = defineEmits(['editar', 'edit-certificate', 'accion-certificados', '
 const seleccion = defineModel('seleccion', { type: Array, required: true })
 
 const router = useRouter()
-const { hasAction } = usePermissions()
 const { opciones } = useOrderServices()
 
 const certificados = computed(() => certificadosDe(props.order.items))
 const delEquipo = (linea) => datosDelEquipo(linea.marca, linea.modelo, linea.serie)
 
+// Sin «Ver certificados» no van sus archivos ni las casillas, que son para acciones de certificados.
+const { puede } = usePermissions()
+const veCertificados = computed(() => puede('certificados.ver'))
 // Como en Certificados, un anulado no se marca.
-const marcables = computed(() => certificados.value.filter(vivo))
+const marcables = computed(() => (veCertificados.value ? certificados.value.filter(vivo) : []))
 const { estaMarcada, todasMarcadas, algunasMarcadas, marcarTodas, alternar, alClicFila } =
   useRowSelection(marcables, seleccion)
 
 // Las de certificados, mas las que solo tienen sentido dentro de una orden.
 const ACCIONES_EQUIPO = [
   {
-    clave: 'ir', grupo: 'ver', varios: false,
+    clave: 'ir', grupo: 'ver', varios: false, permiso: 'certificados.ver',
     icono: 'mdi-open-in-new', texto: 'Ir al certificado',
     visible: algunoVivo,
   },
   ...ACCIONES_CERTIFICADO,
   {
-    clave: 'desvincular', grupo: 'peligro', varios: true,
+    clave: 'desvincular', grupo: 'peligro', varios: true, permiso: 'certificados.editar',
     icono: 'mdi-link-variant-off', texto: 'Desvincular de la orden',
     visible: algunoVivo,
   },
 ]
-const accionesDe = (certs) => accionesPara(ACCIONES_EQUIPO, certs, hasAction)
-const accionesDeLinea = (lineas) => accionesPara(ACCIONES_LINEA, lineas, hasAction)
+const accionesDe = (certs) => accionesPara(ACCIONES_EQUIPO, certs)
+const accionesDeLinea = (lineas) => accionesPara(ACCIONES_LINEA, lineas)
 const accionesDeLaFila = (linea) => (linea.certificate ? accionesDe([linea.certificate]) : accionesDeLinea([linea]))
 
 // El menu de un marcado es de todos los marcados; el de otro, solo de ese y

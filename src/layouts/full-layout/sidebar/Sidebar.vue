@@ -51,27 +51,7 @@
         </template>
       </v-list-item>
 
-      <template v-for="(item, i) in mainItems" :key="i">
-        
-        <v-row v-if="item.header" align="center">
-          <v-col cols="12">
-            <v-list-subheader class="d-block text-truncate text-uppercase font-weight-bold" style="font-size: 0.75rem;">
-              {{ item.header }}
-            </v-list-subheader>
-          </v-col>
-        </v-row>
-
-        <BaseItemGroup
-          v-else-if="item.children"
-          :item="filterGroupPermission(item)"
-        />
-
-        <BaseItem
-          v-else
-          :item="item"
-          v-show="checkItemPermission(item)"
-        />
-      </template>
+      <BaseItem v-for="item in mainItems" :key="item.to" :item="item" />
     </v-list>
 
     <template #append>
@@ -91,21 +71,20 @@
           <v-card min-width="260" class="rounded-xl elevation-6 border" :theme="appStore.darkStatus ? 'dark' : 'light'">
             <v-list density="compact" class="pa-2">
               
-              <template v-if="adminGroup && hasAdminAccess">
+              <template v-if="adminItems.length">
                 <v-list-subheader class="text-caption font-weight-bold text-uppercase">
                   Administración
                 </v-list-subheader>
                 
-                <template v-for="child in adminGroup.children" :key="child.id">
-                  <v-list-item
-                    v-if="checkItemPermission(child)"
-                    :prepend-icon="child.icon"
-                    :title="child.title"
-                    :to="child.to"
-                    rounded="lg"
-                    class="mb-1"
-                  ></v-list-item>
-                </template>
+                <v-list-item
+                  v-for="child in adminItems"
+                  :key="child.to"
+                  :prepend-icon="child.icon"
+                  :title="child.title"
+                  :to="child.to"
+                  rounded="lg"
+                  class="mb-1"
+                ></v-list-item>
                 
                 <v-divider class="my-2"></v-divider>
               </template>
@@ -156,10 +135,11 @@ import { useUploadStore } from '@/stores/uploadStore'
 import { useAuthStore } from '@/stores/authStore'
 import { useNotificationStore } from '@/stores/notificationStore'
 
-import SidebarItems from '@/layouts/full-layout/sidebar/SidebarItems'
+import { ADMINISTRACION, MENU } from '@/layouts/full-layout/sidebar/SidebarItems'
+import { usePermissions } from '@/composables/usePermissions'
 import { sinBeta } from '@/utils/beta'
+import { sonarCampana } from '@/utils/notificationSound'
 import BaseItem from '@/components/commonComponents/BaseItem.vue'
-import BaseItemGroup from '@/components/commonComponents/BaseItemGroup.vue'
 import NotificationsPanel from '@/components/commonComponents/NotificationsPanel.vue'
 
 const appStore  = useAppStore()
@@ -169,26 +149,6 @@ const notifStore = useNotificationStore()
 
 //  Campanazo: al llegar una notificacion nueva, la campana se sacude y suena.
 const bellShake = ref(false)
-
-const sonarCampana = () => {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext
-    if (!AudioCtx) return
-    const ctx = new AudioCtx()
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(880, ctx.currentTime)          // La6, un "ding" suave
-    osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.18)
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.09, ctx.currentTime + 0.02)  // volumen bajo
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35)
-    osc.connect(gain); gain.connect(ctx.destination)
-    osc.start()
-    osc.stop(ctx.currentTime + 0.36)
-    osc.onended = () => { try { ctx.close() } catch (e) { /* noop */ } }
-  } catch (e) { /* audio bloqueado hasta 1ra interacción: no pasa nada */ }
-}
 
 watch(() => notifStore.pulse, () => {
   bellShake.value = false
@@ -201,15 +161,14 @@ onMounted(() => { notifStore.fetchUnread() })
 
 const isRail = ref(localStorage.getItem('sidebarPinned') !== 'false')
 const isMenuOpen = ref(false)
-const items = ref(sinBeta(SidebarItems))
 
 watch(isRail, (val) => {
   localStorage.setItem('sidebarPinned', val)
 })
 
-const mainItems = computed(() => items.value.filter(item => item.id !== 11))
-
-const adminGroup = computed(() => items.value.find(item => item.id === 11))
+const { puedeIr } = usePermissions()
+const mainItems = computed(() => sinBeta(MENU).filter(item => puedeIr(item.to)))
+const adminItems = computed(() => sinBeta(ADMINISTRACION).filter(item => puedeIr(item.to)))
 
 watch(
   () => appStore.darkStatus,
@@ -225,7 +184,6 @@ watch(
 )
 
 const currentUser   = computed(() => authStore.user)
-const hasTotalAccess = computed(() => currentUser.value ? currentUser.value.kind < 1 : false)
 
 const toggleTheme = () => {
   const isDark = !theme.global.current.value.dark
@@ -236,37 +194,6 @@ const toggleTheme = () => {
 const logOut = async () => {
   useUploadStore().vaciar()
   await authStore.logout()
-}
-
-const getPermissions = () => JSON.parse(localStorage.getItem('permissions')) || []
-const getActionPermissions = () => (JSON.parse(localStorage.getItem('user')) || {}).action_permissions || []
-
-// Una entrada se muestra segun su tipo:
-//  - superAdmin: solo el super-admin (kind<1).
-//  - action: por permiso de ACCION (paginas de admin, una sola llave).
-//  - resto: por permiso de VISTA (paginas operativas).
-const checkItemPermission = (item) => {
-  if (!item) return false
-  if (hasTotalAccess.value) return true
-  if (item.superAdmin) return false
-  if (item.action) return getActionPermissions().includes(item.action)
-  return getPermissions().some(p => p.id == item.id)
-}
-
-// Verifica si el usuario tiene acceso a alguna opción de administración
-const hasAdminAccess = computed(() => {
-  if (!adminGroup.value || !adminGroup.value.children) return false;
-  return adminGroup.value.children.some(child => checkItemPermission(child));
-});
-
-const filterGroupPermission = (item) => {
-  if (!item) return null
-  const copy = JSON.parse(JSON.stringify(item))
-  if (!hasTotalAccess.value) {
-    copy.children = copy.children.filter(child => child.locked === true || checkItemPermission(child))
-    if (copy.children.length === 0) return null
-  }
-  return copy
 }
 </script>
 

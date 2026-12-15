@@ -7,7 +7,7 @@
           <h2 class="text-h5 font-weight-bold mb-0">Inventario de Equipos</h2>
           <v-spacer></v-spacer>
           
-          <v-btn color="primary" variant="flat" @click="addModal?.open()">
+          <v-btn v-if="puede('inventario.crear')" color="primary" variant="flat" @click="addModal?.open()">
             <v-icon start>mdi-plus</v-icon> Nuevo Equipo
           </v-btn>
         </div>
@@ -27,7 +27,9 @@ import { ref } from 'vue'
 import InventoryTable from './components/ListInventory.vue'
 import AddEquipment from './components/AddEquipment.vue'
 import EquipmentHistory from './components/EquipmentHistory.vue'
+import { usePermissions } from '@/composables/usePermissions'
 
+const { puede } = usePermissions()
 const inventoryTable = ref(null)
 const addModal = ref(null)
 const historyModal = ref(null)

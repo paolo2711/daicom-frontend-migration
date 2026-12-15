@@ -121,8 +121,16 @@ class BillingDataService {
   newUpload() {
     return axios.get("billing/invoices/subir/nueva/", { headers: authHeader() });
   }
+  // Las constancias de detraccion de SUNAT, con su factura; no guarda nada.
+  readConstancias(data) {
+    return axios.post("billing/invoices/constancias/", data, { headers: authHeader() });
+  }
   extractInvoiceData(data) {
     return axios.post("billing/invoices/extract/", data, { headers: authHeader() });
+  }
+  // El PDF que reemplaza el de una factura subida, leido sin compararlo con ella.
+  extractReplacementPdf(invoiceId, data) {
+    return axios.post(`billing/invoices/${invoiceId}/extract/`, data, { headers: authHeader() });
   }
   listInvoicePayments(invoiceId) {
     return axios.get(`billing/invoices/${invoiceId}/payments/`, { headers: authHeader() });

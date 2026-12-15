@@ -1,4 +1,6 @@
 import { OTRA_PESTANA, SE_IMPRIME_AQUI } from '@/utils/pdf'
+import { useAuthStore } from '@/stores/authStore'
+import { permisosDe } from '@/utils/permissions'
 
 // Una lista de acciones de pantalla (certificados, ordenes...) aplicada a las
 // filas sobre las que se va a actuar, lista para la barra de seleccion y el
@@ -10,8 +12,8 @@ import { OTRA_PESTANA, SE_IMPRIME_AQUI } from '@/utils/pdf'
 //   disponible     (filas) => si se puede ya; si no, va en gris: corresponde
 //                  pero falta un paso (Firmar QR sin Excel). Sin el, siempre
 //   permiso        sin el, no aparece
-//   icono, texto, detalle   fijos o (filas) => ..., para que con una sola
-//                  fila digan lo que va a pasar ("Reemplazar Excel")
+//   icono, texto, detalle   fijos o (filas, puede) => ..., para que digan lo que
+//                  va a pasar ("Reemplazar Excel", "Ver" a quien no edita)
 
 // Manda el PDF de la fila (`pdfDe`: su direccion) a la impresora. En un celular va apagado y dice por que.
 export const imprimir = (pdfDe, grupo = 'ver') => ({
@@ -38,19 +40,22 @@ export const usarComoPlantilla = (sirve) => ({
   disponible: ([fila]) => sirve(fila),
 })
 
-const valor = (campo, filas) => (typeof campo === 'function' ? campo(filas) : campo)
+const valor = (campo, filas, puede) => (typeof campo === 'function' ? campo(filas, puede) : campo)
 
-export function accionesPara(lista, filas, tienePermiso) {
+// `permiso`: un codigo del catalogo, varios (alcanza uno) o una funcion de las filas que los devuelve.
+export function accionesPara(lista, filas) {
   if (!filas.length) return []
+  const { puede } = permisosDe(useAuthStore().user)
   return lista
-    .filter(a => (!a.permiso || tienePermiso(a.permiso)) && (!a.visible || a.visible(filas)))
+    .filter(a => (!a.permiso || puede(...[].concat(valor(a.permiso, filas))))
+      && (!a.visible || a.visible(filas)))
     .map(a => ({
       clave: a.clave,
       grupo: a.grupo,
       varios: a.varios,
-      icono: valor(a.icono, filas),
-      texto: valor(a.texto, filas),
-      detalle: valor(a.detalle, filas),
+      icono: valor(a.icono, filas, puede),
+      texto: valor(a.texto, filas, puede),
+      detalle: valor(a.detalle, filas, puede),
       disabled: (filas.length > 1 && !a.varios) || Boolean(a.disponible && !a.disponible(filas)),
     }))
 }

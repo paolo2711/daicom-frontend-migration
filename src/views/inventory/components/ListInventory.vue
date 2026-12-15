@@ -75,6 +75,7 @@
         :items="equipos"
         :items-length="total"
         :loading="loading"
+        :no-data-text="textoSinDatos"
         class="elevation-0 tabla-mejorada bg-surface"
         hide-default-footer
         @contextmenu:row="alClickDerecho"
@@ -117,14 +118,13 @@
 
 <script setup>
 import { ref, watch, onMounted, onUnmounted } from 'vue'
-import Swal from 'sweetalert2'
 import InventoryDataService from '@/services/inventory/inventoryDataService'
 import { debounce } from '@/utils/debounce'
 import { ESTADOS_DE_EQUIPO, estadoDe } from '@/utils/equipments/estado'
 import { leerPagina, porPagina } from '@/utils/pagination'
 import { useEquipmentPhotos } from '@/composables/useEquipmentPhotos'
 import { useInventoryActions } from '@/composables/useInventoryActions'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { usePage } from '@/composables/usePage'
 import { useRouteFilters } from '@/composables/useRouteFilters'
 import FluentPagination from '@/components/commonComponents/FluentPagination.vue'
@@ -140,7 +140,6 @@ import StateLegend from '@/components/shared/StateLegend.vue'
 const emit = defineEmits(['edit-item', 'view-history'])
 
 const search = ref('')
-const loading = ref(false)
 const equipos = ref([])
 const total = ref(0)
 const { opciones: options, alInicio } = usePage(() => loadItems())
@@ -168,25 +167,21 @@ const toggleSinExpediente = () => { expedienteFilter.value = expedienteFilter.va
 const toggleVencido = () => { vencidoFilter.value = !vencidoFilter.value }
 
 // ── Carga server-side (paginación + búsqueda en el backend) ──
-const { begin: beginLoad, isLatest: isLatestLoad } = useLatestRequest()
+const { cargando: loading, cargar, textoSinDatos } = useListLoad({ filas: equipos, total, porDefecto: 'No se pudo leer el inventario.' })
 
 const loadItems = () => {
-  loading.value = true
-  const token = beginLoad()   // guard de secuencia: gana la carga más reciente
-  InventoryDataService.getAll({
+  const pedir = () => InventoryDataService.getAll({
     ...porPagina(options.value.page, options.value.itemsPerPage),
     search: search.value || undefined,
     status: estadoFilter.value || undefined,
     expediente: expedienteFilter.value || undefined,
     vencido: vencidoFilter.value ? 1 : undefined,
-  }).then(response => {
-    if (!isLatestLoad(token)) return
+  })
+  return cargar(pedir, (response) => {
     const pagina = leerPagina(response.data)
     equipos.value = pagina.filas
     total.value = pagina.total
-  }).catch(() => {
-    Swal.fire('Error', 'No se pudieron cargar los equipos.', 'error')
-  }).finally(() => { if (isLatestLoad(token)) loading.value = false })
+  })
 }
 
 // Una notificacion de expediente llega con ?buscar=<id interno>.

@@ -6,8 +6,9 @@
         <span>{{ subtitulo }}</span>
       </base-modal-header>
 
-      <pdf-drop-zone multiple label="Suelta los PDF de KeyFacil" :disabled="editando" @files="agregar"
-                     @invalid="avisarSoloPdf" class="d-flex flex-column flex-grow-1" style="min-height: 0;">
+      <pdf-drop-zone :multiple="!editando"
+                     :label="editando ? 'Suelta el PDF que reemplaza el actual' : 'Suelta los PDF de KeyFacil'"
+                     @files="agregar" @invalid="avisarSoloPdf" class="d-flex flex-column flex-grow-1" style="min-height: 0;">
         <v-card-text class="pt-4 d-flex flex-column pantalla-de-trabajo"
                      style="flex-grow: 1; min-height: 0; overflow-y: hidden;">
           <div class="d-flex flex-column flex-grow-1 columna-de-trabajo" style="min-height: 0;">
@@ -17,7 +18,9 @@
                   <span class="mr-auto">
                     PDF <span class="text-medium-emphasis font-weight-regular">({{ filas.length }})</span>
                   </span>
-                  <add-new-button v-if="filas.length && !editando" texto="Agregar PDF" @click="selector.click()" />
+                  <add-new-button v-if="editando" texto="Cambiar PDF" icono="mdi-file-replace-outline"
+                                  @click="selector.click()" />
+                  <add-new-button v-else-if="filas.length" texto="Agregar PDF" @click="selector.click()" />
                 </div>
                 <div class="d-flex flex-column ga-2 px-3 pb-3">
                   <div v-for="fila in filas" :key="fila.clave" class="fila-que-abre" :class="{ abierta: fila === elegida }"
@@ -144,7 +147,7 @@
           </div>
         </v-card-text>
       </pdf-drop-zone>
-      <input ref="selector" type="file" accept="application/pdf" multiple hidden @change="alElegir">
+      <input ref="selector" type="file" accept="application/pdf" :multiple="!editando" hidden @change="alElegir">
 
       <form-footer :accion="textoDeGuardar" icono="mdi-content-save-outline" listo :ocupado="guardando"
                    @cancelar="cerrar" @confirmar="guardar">
@@ -233,7 +236,8 @@ async function leer (fila) {
   datos.append('pdf', fila.archivo)
   if (desdeOrden.value) datos.append('ordenes', props.orders.map(o => o.id).join(','))
   try {
-    const { data } = await BillingDataService.extractInvoiceData(datos)
+    const { data } = await (fila.id ? BillingDataService.extractReplacementPdf(fila.id, datos)
+      : BillingDataService.extractInvoiceData(datos))
     conLoLeido(fila, data)
   } catch (error) {
     fila.error = noSePudo('No se pudo leer', mensajeDeError(error, 'No se pudo leer el PDF.'))
@@ -242,7 +246,20 @@ async function leer (fila) {
   }
 }
 
+// Al editar, el PDF nuevo toma el lugar del guardado y se lee de nuevo.
+function reemplazarPdf (archivo) {
+  const fila = elegida.value
+  if (fila.archivo) URL.revokeObjectURL(fila.url)
+  Object.assign(fila, { archivo, url: URL.createObjectURL(archivo), nombre: archivo.name, leyendo: true, error: null })
+  datosAbiertos.value = true
+  leer(fila)
+}
+
 function agregar (archivos) {
+  if (editando.value) {
+    reemplazarPdf(archivos[0])
+    return
+  }
   for (const archivo of archivos) {
     const fila = reactive(filaNueva(archivo, desdeOrden.value))
     filas.value.push(fila)

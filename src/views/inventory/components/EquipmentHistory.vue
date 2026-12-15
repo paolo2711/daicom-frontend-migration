@@ -48,12 +48,9 @@ import { fechaCorta } from '@/utils/dates'
 import { mensajeDeError } from '@/utils/errors'
 import { ESTADOS_ALQUILER, FECHAS_ALQUILER } from '@/utils/orders/alquiler'
 
-// La vista de Ordenes (2) del menu: sin ella, el numero de la orden no lleva a Alquileres.
-const VISTA_ORDENES = 2
-
 const router = useRouter()
-const { hasView } = usePermissions()
-const puedeVerOrdenes = hasView(VISTA_ORDENES)
+const { puedeIr } = usePermissions()
+const puedeVerOrdenes = computed(() => puedeIr({ name: 'orders-rental' }))
 
 const dialog = ref(false)
 const equipo = ref(null)

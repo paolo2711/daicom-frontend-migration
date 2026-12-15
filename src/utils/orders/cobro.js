@@ -1,5 +1,7 @@
 import { fechaCorta, hoyISO } from '@/utils/dates'
-import { ABONADO, ANULADA, CREDITO, DEUDA, ESTADOS, EXCEDIDO, PAGADO, esAlquiler, tonoDe } from '@/utils/orders/estado'
+import {
+  ABONADO, ANULADA, CREDITO, DEUDA, ESTADOS, EXCEDIDO, PAGADO, POR_DEPOSITAR, esAlquiler, tonoDe,
+} from '@/utils/orders/estado'
 
 // A credito y dentro del plazo, tenga abonos o no: lo que falta todavia no se
 // cobra.
@@ -7,7 +9,7 @@ const porVencer = (factura) => !!(factura.es_credito && factura.due_date && fact
 
 // "Vence 25/11/2026" mientras corre el plazo, "Venció ..." si ya paso sin pagarse. Pagada no dice nada.
 export function vencimiento(factura) {
-  if (!factura.es_credito || !factura.due_date || [PAGADO, EXCEDIDO].includes(factura.estado)) return ''
+  if (!factura.es_credito || !factura.due_date || [PAGADO, POR_DEPOSITAR, EXCEDIDO].includes(factura.estado)) return ''
   return `${porVencer(factura) ? 'Vence' : 'Venció'} ${fechaCorta(factura.due_date)}`
 }
 
@@ -26,6 +28,7 @@ export const getIconoSemaforoFinanciero = (o) => {
   }
   switch (o.estado_financiero) {
     case ANULADA: return 'mdi-file-document-remove-outline'
+    case POR_DEPOSITAR: return 'mdi-bank-outline'
     case EXCEDIDO: return 'mdi-file-document-alert-outline'
     case PAGADO: return 'mdi-file-document-check-outline'
     case ABONADO: return 'mdi-file-document-edit-outline'
@@ -44,6 +47,7 @@ export const getTextoSemaforoFinanciero = (o) => {
   const cuantas = cantidad > 1 ? `${cantidad} facturas` : numero
   switch (o.estado_financiero) {
     case ANULADA: return esAlquiler(o) ? 'Alquiler anulado' : 'Orden anulada'
+    case POR_DEPOSITAR: return `Autodetracción por depositar (${cuantas})`
     case EXCEDIDO: return `Excedido (${cuantas})`
     case PAGADO: return `Pagado (${cuantas})`
     case ABONADO: return `Abono parcial (${cuantas})`

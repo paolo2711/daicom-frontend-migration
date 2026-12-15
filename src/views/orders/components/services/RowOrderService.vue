@@ -1,7 +1,7 @@
 <template>
   <tr :class="{ 'fila-con-error': error, 'fila-elegida': elegida }" class="fila-tarjeta" @click="emit('elegir')">
     <td class="text-no-wrap">
-      <drag-handle v-bind="asa" class="mr-1" @click.stop />
+      <drag-handle v-if="!soloLectura" v-bind="asa" class="mr-1" @click.stop />
       <span v-if="eq.numero" class="font-weight-medium" :title="eq.registry_code">{{ eq.numero }}</span>
       <span v-else-if="eq.certificate_type" class="numero-estimado">{{ estimado }}</span>
     </td>
@@ -24,7 +24,7 @@
       </div>
     </td>
     <td class="text-right">
-      <v-btn v-if="seQuita(eq)" icon="mdi-delete" variant="text" size="x-small" color="red" density="comfortable"
+      <v-btn v-if="seQuita(eq) && !soloLectura" icon="mdi-delete" variant="text" size="x-small" color="red" density="comfortable"
              title="Quitar" @click.stop="emit('borrar', indice)" />
     </td>
   </tr>
@@ -33,9 +33,11 @@
 <script setup>
 import { computed } from 'vue'
 import DragHandle from '@/components/shared/DragHandle.vue'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { seQuita, tituloDe, useOrderServices } from '@/composables/useOrderServices'
 
 // Una fila de FormOrderService, como sale en el PDF del ingreso mas el servicio. Se edita en PanelOrderService.
+const soloLectura = useReadOnly()
 const props = defineProps({
   eq: { type: Object, required: true },
   indice: { type: Number, required: true },

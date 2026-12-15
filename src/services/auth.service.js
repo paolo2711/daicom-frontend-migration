@@ -12,10 +12,14 @@ class AuthService{
             .then(response => {
                 if (response.data.token) {
                     localStorage.setItem('user', JSON.stringify(response.data));
-                    localStorage.setItem('permissions', JSON.stringify(response.data.permissions));
                 }
                 return response.data;
             })
+    }
+
+    // Los permisos al dia, sin volver a entrar.
+    permisos() {
+        return axios.get('me/permisos', { headers: authHeader() })
     }
 
     // Invalida el token en el server. Lo local lo borra authStore.cerrarSesionLocal.

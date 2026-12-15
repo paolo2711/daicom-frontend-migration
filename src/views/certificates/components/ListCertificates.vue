@@ -116,6 +116,7 @@
         item-value="id"
         return-object
         :loading="loading_list"
+        :no-data-text="textoSinDatos"
         @click:row="handleRowClick"
         @contextmenu:row="alClickDerecho"
         :items-length="total_certificates"
@@ -427,7 +428,7 @@ import SelectionBar         from '@/components/commonComponents/SelectionBar.vue
 import CertificateDataService from '@/services/certificates/certificateDataService.js'
 import { usePaginatedSearch } from '@/composables/usePaginatedSearch'
 import { LISTAS } from '@/utils/comboLists'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { useRouteFilters } from '@/composables/useRouteFilters'
 import { useUploadState }   from '@/composables/useUploadState'
 import { debounce }         from '@/utils/debounce'
@@ -442,7 +443,7 @@ import StateLegend         from '@/components/shared/StateLegend.vue'
 import { tieneExcelBase }  from '@/utils/certificates/excelBase'
 import { estaEntregado } from '@/utils/certificates/entrega'
 import { NUBE_DESACTUALIZADA, ESTADOS, estadoDe, vivo } from '@/utils/certificates/estado'
-import { ABONADO, ANULADA, CREDITO, DEUDA, EXCEDIDO, PAGADO } from '@/utils/orders/estado'
+import { ABONADO, ANULADA, CREDITO, DEUDA, EXCEDIDO, PAGADO, POR_DEPOSITAR } from '@/utils/orders/estado'
 import { TIPOS_CERTIFICADO } from '@/utils/certificates/tipos'
 import { datosDelEquipo } from '@/utils/equipments/datos'
 import { ACCIONES_CERTIFICADO } from '@/utils/certificates/acciones'
@@ -468,7 +469,7 @@ const BatchActionModal = defineAsyncComponent(() => import('./BatchActionModal.v
 
 const appStore = useAppStore()
 const { estadoSubida, confirmarFila } = useUploadState()
-const { hasAction } = usePermissions()
+const permisos = usePermissions()
 
 // ─── Template refs ────────────────────────────────────────────────────────────
 const certificateModal     = ref(null)
@@ -485,7 +486,6 @@ seguirLaLista(() => certificates.value.filter(vivo), certificados_seleccionados)
 const ordenes                  = ref({})
 const ordenDe                  = (item) => ordenes.value[item.order] || {}
 const total_certificates       = ref(0)
-const loading_list             = ref(false)
 const { opciones: options, alInicio } = usePage(() => retrieveAllCertificates())
 
 // Una pildora prendida a la vez; cada una es un filtro del back.
@@ -540,18 +540,14 @@ const menu_abierto_id = ref(null)
 const orden_resonancia = ref(null)
 
 // ─── Permisos ─────────────────────────────────────────────────────────────────
-const is_admin                = ref(false)
-const user_permissions        = ref([])
-const permiso_resumen         = ref(false)
+const permiso_resumen = computed(() => permisos.puede('servicios.ver'))
 
-const accionesDe = (certs) => accionesPara(ACCIONES_CERTIFICADO, certs, hasAction)
+const accionesDe = (certs) => accionesPara(ACCIONES_CERTIFICADO, certs)
 
 // Los botones de Excel y QR de la fila siguen las reglas del menu.
 const puede = (clave, cert) => accionesDe([cert]).some(a => a.clave === clave && !a.disabled)
 //permisos pildora
-const ver_bandeja_firmas = computed(() => {
-  return is_admin.value || user_permissions.value.includes(1001) || user_permissions.value.includes(1005)
-})
+const ver_bandeja_firmas = computed(() => permisos.puede('certificados.firmar', 'certificados.solicitar_firma'))
 
 // ─── Headers de la tabla ──────────────────────────────────────────────────────
 // Vuetify 3: "title" en lugar de "text", "key" en lugar de "value"
@@ -580,9 +576,7 @@ function getRowProps ({ item }) {
   }
 }
 
-// Guard de secuencia: si dos cargas se solapan, solo se aplica la mas reciente
-// (evita que la carga sin filtro pise la busqueda enlazada).
-const { begin: beginCertLoad, isLatest: isLatestCertLoad } = useLatestRequest()
+const { cargando: loading_list, cargar, textoSinDatos } = useListLoad({ filas: certificates, total: total_certificates, porDefecto: 'No se pudo leer la lista de certificados.' })
 
 // ─── Watchers ─────────────────────────────────────────────────────────────────
 const buscar = debounce(alInicio)
@@ -621,12 +615,7 @@ defineExpose({
 
 // ─── Lifecycle ────────────────────────────────────────────────────────────────
 onMounted(() => {
-  retrieveAllCertificates() 
-  const user = JSON.parse(localStorage.getItem('user')) || {}
-  
-  is_admin.value         = user.kind !== undefined && user.kind < 1
-  user_permissions.value = user.action_permissions || []
-  permiso_resumen.value         = is_admin.value || user_permissions.value.includes(1002)
+  retrieveAllCertificates()
 
   window.addEventListener('wss-reload-certificates', recargarPorWebSocket)
   window.addEventListener('wss-update-row',       fetchAndInjectSingleCert)
@@ -668,15 +657,20 @@ function seleccionarTodaLaOrden (orderId) {
 
 // ---  SEMAFORO INTELIGENTE (FINANCIERO + OPERATIVO) ---
 
+// Lo que falte despues (depositar, devolver) no cambia que el cliente ya pago.
+const COBRADA = [PAGADO, POR_DEPOSITAR, EXCEDIDO]
+
+// Sin «Ver facturas» el back no manda el cobro: el punto dice solo si la orden esta anulada.
 const getSemaforoColor = (item) => {
   const orden = ordenDe(item)
   if (orden.order_status === ANULADA) return 'grey-darken-3'
+  if (!permisos.puede('facturas.ver')) return 'primary'
   // Sin cargo va en verde: no hay nada que facturar ni cobrar, o sea que por el
   // lado del dinero esta cerrado igual que una pagada.
   if (orden.order_requiere_pago === false) return 'success'
 
   if (orden.order_estado === CREDITO) return 'teal'  // No se cobra hasta que vence
-  if ([PAGADO, EXCEDIDO].includes(orden.order_estado)) return 'success'
+  if (COBRADA.includes(orden.order_estado)) return 'success'
   if ([DEUDA, ABONADO].includes(orden.order_estado)) return 'warning'
 
   // Sin factura ni cobro.
@@ -687,10 +681,11 @@ const getSemaforoColor = (item) => {
 const getSemaforoText = (item) => {
   const orden = ordenDe(item)
   if (orden.order_status === ANULADA) return 'Orden Anulada'
+  if (!permisos.puede('facturas.ver')) return `Orden ${orden.order_number}`
   if (orden.order_requiere_pago === false) return 'Sin cargo, no se cobra'
 
   if (orden.order_estado === CREDITO) return `A crédito · vence ${fechaCorta(orden.order_vence)}`
-  if ([PAGADO, EXCEDIDO].includes(orden.order_estado)) return 'Cobrada'
+  if (COBRADA.includes(orden.order_estado)) return 'Cobrada'
   if (orden.order_estado === ABONADO) return 'Abono parcial, falta cobrar'
   if (orden.order_estado === DEUDA) return 'Falta cobrar'
 
@@ -732,12 +727,9 @@ function retrieveAllCertificates (opciones) {
   // Otra pagina u otros filtros empiezan sin marcados; con el aviso, los marcados siguen en la lista nueva.
   if (!silencioso) certificados_seleccionados.value = []
 
-  if (!silencioso) loading_list.value = true
-  const token = beginCertLoad()   // guard de secuencia: solo aplica la carga más reciente
   const pedidoEn = Date.now()     // lo que termine despues de esto, esta carga no lo vio
 
-  // Pasamos los parámetros al final
-  CertificateDataService.getFiltered({
+  const pedir = () => CertificateDataService.getFiltered({
     ...porPagina(options.value.page, options.value.itemsPerPage),
     numero: (numero.value || '').trim(),
     equipment: equipment.value || '',
@@ -747,17 +739,15 @@ function retrieveAllCertificates (opciones) {
     emission_date__lt: emission_date__lt.value,
     certificate_type: certificate_type.value || '',
     ...(pildora.value && { [pildora.value]: true }),
-  }).then((response) => {
-    if (!isLatestCertLoad(token)) return   // llegó una carga más nueva → no pisar
+  })
+  return cargar(pedir, (response) => {
     const pagina = leerPagina(response.data)
     certificates.value = pagina.filas.map(cert => CertificateMappers.getMap(cert))
     ordenes.value = response.data.ordenes || {}
     total_certificates.value = pagina.total
     // La lista viene del server, asi que manda ella sobre cualquier tarea terminada.
     certificates.value.forEach(c => confirmarFila(c.id, pedidoEn))
-  }).catch(() => {}).finally(() => {
-    if (isLatestCertLoad(token)) loading_list.value = false
-  })
+  }, { silencioso })
 }
 
 const recargarPorWebSocket = () => retrieveAllCertificates({ silencioso: true })

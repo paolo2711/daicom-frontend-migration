@@ -6,7 +6,7 @@
     </div>
     <v-btn v-if="pdf" icon="mdi-file-pdf-box" v-bind="BOTON" title="Abrir" @click="abrirPdf(pdf)" />
     <div class="accion d-flex justify-center">
-      <v-btn v-bind="{ ...BOTON, ...ACCIONES[accion] }" @click="emit('quitar')" />
+      <v-btn v-if="accion" v-bind="{ ...BOTON, ...ACCIONES[accion] }" @click="emit('quitar')" />
     </div>
   </div>
 </template>
@@ -21,8 +21,8 @@ defineProps({
   detalle: { type: String, default: '' },
   // Su direccion, o el archivo elegido que todavia no se sube.
   pdf: { type: [String, File], default: null },
-  // Como se quita: lo vinculado se desvincula y sigue existiendo; lo subido se elimina.
-  accion: { type: String, required: true, validator: a => a in ACCIONES },
+  // Como se quita: lo vinculado se desvincula y sigue existiendo; lo subido se elimina. Sin ella, no se quita.
+  accion: { type: String, default: '', validator: a => !a || a in ACCIONES },
 })
 const emit = defineEmits(['quitar'])
 

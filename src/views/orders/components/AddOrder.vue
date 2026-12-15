@@ -9,7 +9,8 @@
 
       <v-card-text class="pt-4 d-flex flex-column pantalla-de-trabajo"
                    style="flex-grow: 1; min-height: 0; overflow-y: hidden;">
-        <v-form ref="addOrderForm" v-model="is_valid" class="d-flex flex-column flex-grow-1 columna-de-trabajo"
+        <v-form ref="addOrderForm" v-model="is_valid" :disabled="soloLectura"
+                class="d-flex flex-column flex-grow-1 columna-de-trabajo"
                 style="min-height: 0;" @submit.prevent>
 
           <component :is="esDeServicio(order) ? FormOrderService : FormOrderRental" ref="formRef"
@@ -18,7 +19,7 @@
                      @update-list="list => items_to_save = list">
             <template #orden="{ apilado }">
               <div class="d-flex flex-column ga-3">
-                <ClientLookupBar v-model="order.client" creatable :seed="clienteOrden" :campo="CAMPO"
+                <ClientLookupBar v-model="order.client" :creatable="!soloLectura" :seed="clienteOrden" :campo="CAMPO"
                                  :forma="apilado ? 'apilada' : 'ajustada'"
                                  @client-selected="c => (clienteOrden = { id: c.id, name: c.name })" />
                 <div v-if="sinPasar.length" class="text-caption text-medium-emphasis">
@@ -41,6 +42,7 @@
       </v-card-text>
 
       <form-footer accion="Guardar orden" :listo="sePuedeGuardar" :ocupado="is_on_sending_process"
+                   :solo-lectura="motivoSoloLectura"
                    :vista="esDeServicio(order) ? vista : null" :titulo="titulo"
                    :accion-en-vista="SE_IMPRIME_AQUI ? 'Guardar e imprimir' : ''" icono-en-vista="mdi-printer"
                    @cancelar="salir" @confirmar="save()" @confirmar-en-vista="save(true)">
@@ -63,6 +65,8 @@
 import ClientLookupBar from '@/components/shared/ClientLookupBar.vue'
 import { ref, computed, watch, nextTick, getCurrentInstance, reactive } from 'vue'
 import { useLocalDraft } from '@/composables/useLocalDraft'
+import { usePermissions } from '@/composables/usePermissions'
+import { provideReadOnly } from '@/composables/useReadOnly'
 import { usePdfPreview } from '@/composables/usePdfPreview'
 import { useSavedNumbers } from '@/composables/useSavedNumbers'
 import { mensajeDeError } from '@/utils/errors'
@@ -107,6 +111,15 @@ const formRef               = ref(null)
 const sinPasar              = ref([])
 // La orden de servicio que se edita; null al crear una.
 const editando              = ref(null)
+// Una guardada, para quien no la puede editar: se ve igual y dice quien la cambia (R9).
+const { puede } = usePermissions()
+const soloLectura = computed(() => Boolean(editando.value)
+  && !puede(esAlquiler(order.value) ? 'alquileres.editar' : 'servicios.editar'))
+const motivoSoloLectura = computed(() => (soloLectura.value
+  ? `Solo para ver: la cambia quien tenga «Editar órdenes de ${esAlquiler(order.value) ? 'alquiler' : 'servicio'}», `
+    + 'en Administración › Permisos.'
+  : ''))
+provideReadOnly(soloLectura)
 const titulo = computed(() => (editando.value
   ? `Orden ${editando.value.order_number}`
   : `Generar Orden de ${esDeServicio(order.value) ? 'Servicio' : 'Alquiler'}`))

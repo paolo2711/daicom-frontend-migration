@@ -1,6 +1,5 @@
 import Swal from 'sweetalert2'
 import { useRouter } from 'vue-router'
-import { usePermissions } from '@/composables/usePermissions'
 import { usePdfActions } from '@/composables/usePdfActions'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { soltar } from '@/composables/useCurrentRows'
@@ -15,13 +14,12 @@ import { generarIngreso } from '@/utils/orders/ingreso'
 // Lo que hace cada accion de ACCIONES_ORDEN y ACCIONES_COBRO, y el menu de la tabla. Lo usan Servicios y
 // Alquileres; cada una dice como abre sus modales y su panel de cobro.
 export function useOrderActions(lista, seleccion, { editar, abrirCobro }) {
-  const { hasAction } = usePermissions()
   const router = useRouter()
   const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(lista, seleccion, { marca: false })
   const delPdf = usePdfActions()
 
-  const accionesDe = (ordenes) => accionesPara(ACCIONES_ORDEN, ordenes, hasAction)
-  const accionesDeCobro = (ordenes) => accionesPara(ACCIONES_COBRO, ordenes, hasAction)
+  const accionesDe = (ordenes) => accionesPara(ACCIONES_ORDEN, ordenes)
+  const accionesDeCobro = (ordenes) => accionesPara(ACCIONES_COBRO, ordenes)
 
   async function anular (ordenes) {
     const vivas = ordenes.filter(viva)

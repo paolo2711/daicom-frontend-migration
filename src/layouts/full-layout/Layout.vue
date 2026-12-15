@@ -13,6 +13,8 @@
     <upload-manager />
     <upload-sheets />
     <upload-q-r />
+    <global-panel-invoice ref="panelDeFacturas" />
+    <global-panel-dispatch-guide ref="panelDeGuias" />
 
     <!-- Condiciones persistentes (WS caido, version nueva). No bloquean. -->
     <status-banners />
@@ -23,12 +25,13 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted } from 'vue'
+import { defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import axios from 'axios'
 import wsNotificationService from '@/services/websockets/wsNotificationService'
 import { useAppStore } from '@/stores/appStore'
 import { useUploadStore } from '@/stores/uploadStore'
 import { recuperarTareas, usarSocket } from '@/services/websockets/panelChannel'
+import { provideBillingPanel } from '@/composables/useBillingPanel'
 
 import Sidebar from './sidebar/Sidebar.vue'
 import Footer from './footer/Footer.vue'
@@ -40,8 +43,16 @@ import EventToastStack from '@/components/commonComponents/EventToastStack.vue'
 import CertificateDataService from '@/services/certificates/certificateDataService.js'
 import { useStatusStore } from '@/stores/statusStore'
 import { useAuthStore } from '@/stores/authStore'
+import { usePermissions } from '@/composables/usePermissions'
 import { flushQueuedToast } from '@/services/notifications/eventToasts'
 import { enElServidor } from '@/utils/uploadTasks'
+
+// El panel de un comprobante se abre desde cualquier pantalla; carga aparte para no pesar en el arranque.
+const GlobalPanelInvoice = defineAsyncComponent(() => import('@/views/billing/components/GlobalPanelInvoice.vue'))
+const GlobalPanelDispatchGuide = defineAsyncComponent(() => import('@/views/billing/components/GlobalPanelDispatchGuide.vue'))
+const panelDeFacturas = ref(null)
+const panelDeGuias = ref(null)
+provideBillingPanel({ facturas: panelDeFacturas, guias: panelDeGuias })
 
 // El back cierra con este codigo si el token no vale (websockets/consumers.py).
 const SESION_INVALIDA = 4001
@@ -60,6 +71,7 @@ const cerrarSocket = () => {
 }
 
 const appStore = useAppStore()
+const { puede } = usePermissions()
 const uploadStore = useUploadStore()
 const statusStore = useStatusStore()
 
@@ -119,20 +131,11 @@ onMounted(() => {
   // Si veniamos de una recarga forzada por el admin, ahora si mostramos el aviso.
   flushQueuedToast()
 
-  // Consultar métricas iniciales si el usuario tiene permiso de firmar (Permiso 10)
-  const userStr = localStorage.getItem('user')
-  if (userStr) {
-    const userObj = JSON.parse(userStr)
-    const permissions = userObj.action_permissions || []
-    const isAdmin = userObj.kind !== undefined && userObj.kind < 1
-    
-    if (isAdmin || permissions.includes(1001)) {
-      CertificateDataService.getPendingSignaturesSummary()
-        .then(response => {
-          appStore.setPendingSignaturesCount(response.data.pending_signatures)
-        })
-        .catch(() => {}) // Fallo silencioso, no rompemos la UI si la red cae
-    }
+  useAuthStore().refrescarPermisos()
+  if (puede('certificados.firmar')) {
+    CertificateDataService.getPendingSignaturesSummary()
+      .then(response => appStore.setPendingSignaturesCount(response.data.pending_signatures))
+      .catch(() => {})
   }
 })
 

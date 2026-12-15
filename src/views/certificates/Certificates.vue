@@ -20,7 +20,7 @@
           </v-btn>
 
           <!-- En desarrollo (beta): abre el modal del hijo directamente. -->
-          <v-btn v-if="VER_BETA" color="primary" @click="abrirNuevoCertificado">
+          <v-btn v-if="VER_BETA && puede('certificados.crear')" color="primary" @click="abrirNuevoCertificado">
             <template v-slot:prepend>
               <v-icon>mdi-plus</v-icon>
             </template>
@@ -45,6 +45,7 @@
 <script setup>
 import { ref, defineAsyncComponent } from 'vue'
 import { VER_BETA } from '@/utils/beta'
+import { usePermissions } from '@/composables/usePermissions'
 
 // Carga lazy idéntica al original
 const ListCertificates = defineAsyncComponent(
@@ -55,6 +56,7 @@ const PrintSheet = defineAsyncComponent(
 )
 
 // ─── Estado local ─────────────────────────────────────────────────────────────
+const { puede } = usePermissions()
 const modo_agrupar_local = ref(false)
 // El ref no se puede llamar printSheet: <print-sheet> cameliza a ese nombre y
 // Vue resolveria el componente al ref en vez de al import.

@@ -23,6 +23,7 @@
       <v-data-table
         :headers="headers"
         :items="filtrados"
+        :no-data-text="textoSinDatos"
         item-value="id"
         class="elevation-0 rounded-lg tabla-mejorada bg-surface"
         v-model:page="options.page"
@@ -54,7 +55,7 @@
     </table-loading-overlay>
 
     <template #lado>
-      <panel-role-permissions ref="panel" :rol="foco" @cerrar="elegir(null)" />
+      <panel-role-permissions ref="panel" :rol="foco" @cerrar="elegir(null)" @guardado="retrieveAllRoles" />
     </template>
   </resizable-split>
 
@@ -65,7 +66,6 @@
 
 <script setup>
 import { computed, ref, watch, onMounted, defineAsyncComponent } from 'vue'
-import Swal from 'sweetalert2'
 import RoleDataService from '@/services/roles/roleDataService'
 import RoleMappers from '@/mappers/roleMappers'
 import FluentPagination from '@/components/commonComponents/FluentPagination.vue'
@@ -76,10 +76,11 @@ import PanelRolePermissions from '@/views/access/permissions/components/PanelRol
 import { useActionCall } from '@/composables/useActionCall'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { salirSinGuardar } from '@/composables/useUnsavedChanges'
+import { useListLoad } from '@/composables/useListLoad'
 import { accionesPara } from '@/utils/actions'
-import { mensajeDeError } from '@/utils/errors'
 import { primeraPagina } from '@/utils/pagination'
 import { ACCIONES_ROL } from '@/utils/roles/acciones'
+import { conAdministrador } from '@/utils/users/roles'
 import { contieneSinTildes } from '@/utils/text'
 
 const RoleFormDialog = defineAsyncComponent(() => import('@/views/access/roles/components/RoleFormDialog.vue'))
@@ -90,7 +91,7 @@ const headers = [
 ]
 
 const roles = ref([])
-const loading = ref(false)
+const { cargando: loading, cargar, textoSinDatos } = useListLoad({ filas: roles, porDefecto: 'No se pudo leer la lista de roles.' })
 const search = ref('')
 const options = ref(primeraPagina())
 // Son pocos y el formulario de usuario los usa todos: se traen juntos y se buscan aca.
@@ -113,21 +114,16 @@ async function elegir (rol) {
 }
 
 const retrieveAllRoles = () => {
-  loading.value = true
-  RoleDataService.getAll().then((res) => {
-    roles.value = res.data.map(RoleMappers.fullMap)
+  return cargar(() => RoleDataService.getAll(), (res) => {
+    roles.value = conAdministrador(res.data.map(RoleMappers.fullMap))
     // El elegido sigue elegido con lo que trajo la recarga (su nombre nuevo).
     if (foco.value) foco.value = roles.value.find(r => r.id === foco.value.id) ?? null
-  }).catch((err) => {
-    Swal.fire({ icon: 'error', title: 'Error', text: mensajeDeError(err, 'No se pudo leer la lista de roles.') })
-  }).finally(() => {
-    loading.value = false
   })
 }
 
 const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(roles)
 const { confirmarYLlamar } = useActionCall()
-const accionesDe = (filas) => accionesPara(ACCIONES_ROL, filas, () => true)
+const accionesDe = (filas) => accionesPara(ACCIONES_ROL, filas)
 
 async function ejecutarAccion (clave, [rol]) {
   switch (clave) {

@@ -9,11 +9,11 @@
       <section class="seccion">
         <div class="titulo-de-seccion">Fechas</div>
         <v-text-field v-model="eq.departure_date" :label="FECHAS_ALQUILER.departure_date" type="date" persistent-hint
-                      :clearable="nuevo" :disabled="!seCorrige('departure_date')" :hint="NOTA_DEL_INICIO[eq.estado ?? 'nuevo']"
+                      :clearable="nuevo" :disabled="soloLectura || !seCorrige('departure_date')" :hint="NOTA_DEL_INICIO[eq.estado ?? 'nuevo']"
                       :rules="eq.estado === 'en_obra' ? [reglaObligatoria] : []" v-bind="CAMPO" hide-details="auto" />
         <v-text-field v-model="eq.expected_return_date" :label="FECHAS_ALQUILER.expected_return_date" type="date"
                       :min="eq.departure_date || undefined" :rules="[reglaNoAntesDe(eq.departure_date)]"
-                      :disabled="!seCorrige('expected_return_date')" clearable v-bind="CAMPO" hide-details="auto" />
+                      :disabled="soloLectura || !seCorrige('expected_return_date')" clearable v-bind="CAMPO" hide-details="auto" />
         <v-text-field v-if="eq.actual_return_date" :model-value="eq.actual_return_date" type="date"
                       :label="FECHAS_ALQUILER.actual_return_date" disabled v-bind="CAMPO" />
         <div v-if="eq.estado === 'devuelto'" class="text-caption text-medium-emphasis">
@@ -39,6 +39,7 @@
 import { computed } from 'vue'
 import DetailPanel from '@/components/shared/DetailPanel.vue'
 import ItemActions from '@/components/shared/ItemActions.vue'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { CAMPO } from '@/utils/fields'
 import {
   ESTADOS_ALQUILER, FECHAS_ALQUILER, FECHAS_EDITABLES, reglaNoAntesDe, reglaObligatoria, seQuitaElAlquiler,
@@ -51,6 +52,8 @@ const props = defineProps({
   error: { type: String, default: '' },
 })
 const emit = defineEmits(['cerrar', 'borrar'])
+// Un `disabled` propio le gana al del formulario: abierto para ver, va en cada campo.
+const soloLectura = useReadOnly()
 
 const titulo = computed(() => [props.eq.internal_id, props.eq.estado && ESTADOS_ALQUILER[props.eq.estado].texto.toLowerCase()]
   .filter(Boolean).join(' · '))

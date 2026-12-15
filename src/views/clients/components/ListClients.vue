@@ -31,6 +31,7 @@
         :items="clients"
         :items-length="total_clients"
         :loading="loading_list"
+        :no-data-text="textoSinDatos"
         item-value="id"
         :hover="false"
         class="elevation-0 rounded-lg tabla-mejorada bg-surface"
@@ -78,12 +79,13 @@
 
 <script setup>
 import { ref, onMounted, defineAsyncComponent } from 'vue'
+import { usePermissions } from '@/composables/usePermissions'
 
 import ClientDataService from '@/services/clients/clientDataService'
 import ClientMappers from '@/mappers/clientMappers'
 import { useActionCall } from '@/composables/useActionCall'
 import { useContextMenu } from '@/composables/useContextMenu'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { usePage } from '@/composables/usePage'
 import FluentPagination from '@/components/commonComponents/FluentPagination.vue'
 import TableLoadingOverlay from '@/components/commonComponents/TableLoadingOverlay.vue'
@@ -96,41 +98,33 @@ import { leerPagina } from '@/utils/pagination'
 const ClientFormDialog = defineAsyncComponent(() => import('@/views/clients/components/ClientFormDialog.vue'))
 
 
+const puedeCambiar = usePermissions().puede('clientes.editar', 'clientes.eliminar')
 const headers = [
   { title: 'Razón social', key: 'name', align: 'start' },
   { title: 'Tipo Doc.', key: 'documentType_name', sortable: false },
   { title: 'N° Documento', key: 'document', sortable: false },
   { title: 'Dirección', key: 'address', sortable: false },
-  { title: 'Opciones', key: 'acciones', align: 'center', sortable: false },
+  ...(puedeCambiar ? [{ title: 'Opciones', key: 'acciones', align: 'center', sortable: false }] : []),
 ]
 
 const clients = ref([])
 const total_clients = ref(0)
-const loading_list = ref(false)
 const { opciones: options, alInicio } = usePage(() => retrieveAllClients())
 const search = ref('')
 const filterNeedsReview = ref(false)
 const dialogOpen = ref(false)
 const selectedClient = ref(null)
 
-const { begin: beginLoad, isLatest: isLatestLoad } = useLatestRequest()
+const { cargando: loading_list, cargar, textoSinDatos } = useListLoad({ filas: clients, total: total_clients, porDefecto: 'No se pudo leer la lista de clientes.' })
 
 const retrieveAllClients = () => {
-  loading_list.value = true
-  const token = beginLoad()   // guard de secuencia: gana la carga más reciente
-
   const reviewParam = filterNeedsReview.value ? 'true' : ''
-
-  ClientDataService.getFiltered(options.value.page, options.value.itemsPerPage, search.value || '', reviewParam)
-    .then((response) => {
-      if (!isLatestLoad(token)) return
-      const pagina = leerPagina(response.data)
-      clients.value = pagina.filas.map(ClientMappers.getMap)
-      total_clients.value = pagina.total
-    })
-    .finally(() => {
-      if (isLatestLoad(token)) loading_list.value = false
-    })
+  const pedir = () => ClientDataService.getFiltered(options.value.page, options.value.itemsPerPage, search.value || '', reviewParam)
+  return cargar(pedir, (response) => {
+    const pagina = leerPagina(response.data)
+    clients.value = pagina.filas.map(ClientMappers.getMap)
+    total_clients.value = pagina.total
+  })
 }
 
 
@@ -142,7 +136,7 @@ const openEditDialog = (client) => {
 
 const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(clients)
 const { confirmarYLlamar } = useActionCall()
-const accionesDe = (filas) => accionesPara(ACCIONES_CLIENTE, filas, () => true)
+const accionesDe = (filas) => accionesPara(ACCIONES_CLIENTE, filas)
 
 async function ejecutarAccion (clave, [cliente]) {
   switch (clave) {

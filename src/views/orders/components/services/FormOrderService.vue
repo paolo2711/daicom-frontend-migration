@@ -10,11 +10,11 @@
     <template #lista>
       <div class="titulo-de-hoja titulo-principal flex-wrap ga-2 py-2">
         <span class="mr-auto">Equipos <span class="text-medium-emphasis font-weight-regular">({{ equipments.length }})</span></span>
-        <paginated-autocomplete ref="buscador" v-model="buscado" lista="equipos" label="Agregar equipo del catálogo" :return-object="false"
+        <paginated-autocomplete v-if="!soloLectura" ref="buscador" v-model="buscado" lista="equipos" label="Agregar equipo del catálogo" :return-object="false"
                                 item-title="name" item-value="id" prepend-inner-icon="mdi-magnify"
                                 density="compact" variant="outlined" hide-details class="buscador-de-equipo"
                                 @selected="agregar" />
-        <v-text-field v-model="correlativo" label="Certificado existente" type="number" class="campo-corto"
+        <v-text-field v-if="!soloLectura" v-model="correlativo" label="Certificado existente" type="number" class="campo-corto"
                       density="compact" variant="outlined" hide-details @keyup.enter="vincular">
           <template #append-inner>
             <v-btn icon size="small" variant="text" color="primary" :loading="buscandoCertificado" @click="vincular">
@@ -50,7 +50,7 @@
         </v-table>
         <div v-else class="d-flex flex-column align-center justify-center fill-height ga-2 pa-8 text-medium-emphasis">
           <v-icon size="x-large">mdi-toolbox-outline</v-icon>
-          Agrega un equipo con el buscador de arriba.
+          {{ soloLectura ? 'Sin equipos.' : 'Agrega un equipo con el buscador de arriba.' }}
         </div>
       </div>
       <equipo-maestro-modal ref="equipoMaestroModalRef" @reload="buscador?.reload()" />
@@ -66,13 +66,14 @@
     </template>
 
     <template #sin-detalle>
-      <detail-empty titulo="Equipo" icono="mdi-toolbox-outline" texto="Elige un equipo de la lista para ver y llenar sus datos." />
+      <detail-empty titulo="Equipo" icono="mdi-toolbox-outline" :texto="soloLectura ? 'Elige un equipo de la lista para ver sus datos.' : 'Elige un equipo de la lista para ver y llenar sus datos.'" />
     </template>
   </workspace-layout>
 </template>
 
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, getCurrentInstance } from 'vue'
+import { useReadOnly } from '@/composables/useReadOnly'
 import PaginatedAutocomplete from '@/components/commonComponents/PaginatedAutocomplete.vue'
 import AddNewButton from '@/components/commonComponents/AddNewButton.vue'
 import DetailEmpty from '@/components/shared/DetailEmpty.vue'
@@ -93,7 +94,6 @@ import { useRowErrors } from '@/composables/useRowErrors'
 import { useRowDrag } from '@/composables/useRowDrag'
 import { copiarDebajo } from '@/utils/lists'
 import { usePermissions } from '@/composables/usePermissions'
-import { EDITAR_CATALOGO } from '@/utils/equipments/catalogo'
 import { leerPagina, porPagina } from '@/utils/pagination'
 import { equipoDeServicio } from '@/utils/orders/orderDefaults'
 
@@ -104,6 +104,7 @@ const props = defineProps({
   opcionesDelPanel: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['update-list'])
+const soloLectura = useReadOnly()
 
 const { appContext } = getCurrentInstance()
 const $swal = appContext.config.globalProperties.$swal
@@ -130,7 +131,7 @@ const buscador = ref(null)
 const buscado = ref(null)
 const equipoMaestroModalRef = ref(null)
 // Un equipo nuevo en el catalogo es parte de editarlo: sin el permiso, se pide a quien lo tenga.
-const puedeCrearEquipo = usePermissions().hasAction(EDITAR_CATALOGO)
+const puedeCrearEquipo = usePermissions().puede('catalogo.editar')
 
 watch(equipments, (val) => { emit('update-list', val) }, { deep: true })
 

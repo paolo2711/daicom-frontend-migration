@@ -1,5 +1,5 @@
 <template>
-  <div v-if="mdAndUp" ref="contenedor" class="d-flex align-start" :class="{ 'sin-seleccion': arrastrando }">
+  <div v-if="mdAndUp && $slots.lado" ref="contenedor" class="d-flex align-start" :class="{ 'sin-seleccion': arrastrando }">
     <div ref="lista" class="flex-shrink-0" :style="{ width: `${ancho}%` }">
       <slot />
     </div>
@@ -10,7 +10,7 @@
   </div>
   <div v-else ref="apilado">
     <slot />
-    <v-dialog v-model="abierto" fullscreen transition="dialog-bottom-transition">
+    <v-dialog v-if="$slots.lado" v-model="abierto" fullscreen transition="dialog-bottom-transition">
       <div class="bg-background fill-height overflow-y-auto pa-2">
         <slot name="lado" />
       </div>
@@ -20,7 +20,8 @@
 
 <script setup>
 // Una lista con un panel al lado que se ensancha arrastrando el divisor y acompaña al bajar por la lista. En
-// pantalla angosta, el panel se abre a pantalla completa mientras `abierto`; lo cierra el mismo panel.
+// pantalla angosta, el panel se abre a pantalla completa mientras `abierto`; lo cierra el mismo panel. Sin panel, la
+// lista sola.
 import { onUnmounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import SplitDivider from '@/components/shared/SplitDivider.vue'

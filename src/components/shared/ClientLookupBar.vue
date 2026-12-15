@@ -25,12 +25,12 @@
         @keyup.enter="onBuscarReniec"
       >
         <template v-slot:append-inner>
-          <v-btn icon size="small" variant="text" color="primary" @click="onBuscarReniec" :loading="loadingExternal || loadingResolve">
+          <v-btn icon size="small" variant="text" color="primary" :disabled="soloLectura" @click="onBuscarReniec" :loading="loadingExternal || loadingResolve">
             <v-icon>mdi-magnify</v-icon>
           </v-btn>
         </template>
         <!-- Alta manual, para cuando no esta en la base ni en SUNAT/RENIEC -->
-        <template v-if="creatable" v-slot:append>
+        <template v-if="creatable && puede('clientes.crear')" v-slot:append>
           <add-new-button texto="Nuevo cliente" @click="dialogAbierto = true" />
         </template>
       </v-text-field>
@@ -45,6 +45,8 @@
 <script setup>
 import { ref, watch, onMounted, defineAsyncComponent } from 'vue'
 import { useClientLookup } from '@/composables/useClientLookup'
+import { usePermissions } from '@/composables/usePermissions'
+import { useReadOnly } from '@/composables/useReadOnly'
 import ClientDataService from '@/services/clients/clientDataService'
 import ClientMappers from '@/mappers/clientMappers'
 import ClientSelect from '@/components/shared/ClientSelect.vue'
@@ -52,6 +54,9 @@ import AddNewButton from '@/components/commonComponents/AddNewButton.vue'
 
 const ClientFormDialog = defineAsyncComponent(() => import('@/views/clients/components/ClientFormDialog.vue'))
 
+const { puede } = usePermissions()
+// Un boton no sigue al `disabled` del formulario.
+const soloLectura = useReadOnly()
 const props = defineProps({
   modelValue: { type: [Number, String], default: null }, // Recibe el ID vinculado
   creatable: { type: Boolean, default: false },          // Muestra el boton de alta manual

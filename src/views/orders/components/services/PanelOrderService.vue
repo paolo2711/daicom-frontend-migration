@@ -4,9 +4,9 @@
         <div class="titulo-de-seccion">Equipo</div>
         <paginated-autocomplete v-model="eq.name" lista="equipos" :seed="semillaDeEquipo" @selected="conSuLaboratorio"
                                 label="Equipo" :return-object="false" item-title="name" item-value="id"
-                                :disabled="eq.publicado" v-bind="CAMPO" />
+                                :disabled="soloLectura || eq.publicado" v-bind="CAMPO" />
         <v-textarea v-for="campo in CAMPOS" :key="campo.clave" v-model="eq[campo.clave]"
-                    :label="campo.etiqueta" :maxlength="largos[campo.clave]" :disabled="eq.publicado" v-bind="TEXTO" />
+                    :label="campo.etiqueta" :maxlength="largos[campo.clave]" :disabled="soloLectura || eq.publicado" v-bind="TEXTO" />
         <div v-if="eq.publicado" class="text-caption text-medium-emphasis">
           Su certificado está en la nube: equipo, laboratorio, marca, modelo, serie y titular ya no cambian.
         </div>
@@ -21,11 +21,11 @@
         </div>
         <paginated-autocomplete v-model="eq.lab" lista="laboratorios" :seed="eq.lab_data" @selected="l => (eq.lab_data = l)"
                                 label="Laboratorio" :return-object="false" item-title="name" item-value="id"
-                                :disabled="eq.publicado" v-bind="CAMPO" />
+                                :disabled="soloLectura || eq.publicado" v-bind="CAMPO" />
         <template v-if="eq.certificate_type">
           <div class="text-caption text-medium-emphasis mt-1">Certificado a nombre de</div>
           <client-select :model-value="eq.titular ?? cliente?.id" :seed="eq.titular_data ?? cliente"
-                         :label="cliente || eq.titular ? 'Cliente' : 'El cliente de la orden'" :disabled="eq.publicado"
+                         :label="cliente || eq.titular ? 'Cliente' : 'El cliente de la orden'" :disabled="soloLectura || eq.publicado"
                          @update:model-value="conTitular" @selected="conTitularElegido" />
         </template>
       </section>
@@ -50,6 +50,7 @@ import PaginatedAutocomplete from '@/components/commonComponents/PaginatedAutoco
 import ClientSelect from '@/components/shared/ClientSelect.vue'
 import DetailPanel from '@/components/shared/DetailPanel.vue'
 import ItemActions from '@/components/shared/ItemActions.vue'
+import { useReadOnly } from '@/composables/useReadOnly'
 import { conOpcion, itemsDeSeleccion, opcionDe, seQuita, useOrderServices } from '@/composables/useOrderServices'
 import { SE_RENUMERA } from '@/utils/certificates/tipos'
 import { CAMPO } from '@/utils/fields'
@@ -65,6 +66,8 @@ const props = defineProps({
   cliente: { type: Object, default: null },
 })
 const emit = defineEmits(['cerrar', 'otro-igual', 'borrar'])
+// Un `disabled` propio le gana al del formulario: abierto para ver, va en cada campo.
+const soloLectura = useReadOnly()
 
 const titulo = computed(() => {
   if (props.eq.numero) return `Equipo ${props.indice + 1} · Certificado ${props.eq.numero}`

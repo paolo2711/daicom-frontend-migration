@@ -27,6 +27,7 @@
         />
 
         <v-text-field
+          v-if="veCobros"
           v-model="filter_invoice"
           hide-details
           density="compact"
@@ -37,9 +38,10 @@
           style="max-width: 220px;"
         />
 
-        <v-divider vertical class="mx-2 d-none d-md-block" style="height: 32px;"></v-divider>
-
-        <order-pills v-model="pildora" :cuentas="cuentas" @update:model-value="applyFilters" />
+        <template v-if="veCobros">
+          <v-divider vertical class="mx-2 d-none d-md-block" style="height: 32px;"></v-divider>
+          <order-pills v-model="pildora" :cuentas="cuentas" @update:model-value="applyFilters" />
+        </template>
 
         <v-spacer></v-spacer>
 
@@ -73,7 +75,7 @@
               <client-select v-model="filter_client_id" />
             </v-col>
 
-            <v-col cols="12" md="4">
+            <v-col v-if="veCobros" cols="12" md="4">
               <v-select
                 v-model="filter_status"
                 prepend-inner-icon="mdi-list-status"
@@ -103,6 +105,7 @@
         :items="orders"
         :items-length="total_orders"
         :loading="loading_list"
+        :no-data-text="textoSinDatos"
         show-expand
         single-expand
         item-value="id"
@@ -180,7 +183,7 @@
         </template>
       </v-data-table-server>
     </table-loading-overlay>
-      <template #lado>
+      <template v-if="veCobros" #lado>
         <panel-facturas :order_type="ALQUILER" :orden="foco" :ordenes_seleccionadas="ordenes_seleccionadas"
                         :acciones-de="accionesDeCobro" :ejecutar-accion="ejecutarAccion"
                         @limpiar-seleccion="ordenes_seleccionadas = []" @limpiar-foco="cerrarCobro" />
@@ -224,7 +227,7 @@ import { seguirLaLista, unaSolaSeleccion } from '@/composables/useCurrentRows'
 import { useOrderColumns } from '@/composables/useOrderColumns'
 import { fechaCorta } from '@/utils/dates'
 import { ALQUILER, FILTRO_DE_ESTADO, esAlquiler, viva } from '@/utils/orders/estado'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { useOrderItems } from '@/composables/useOrderItems'
 import { useOrderRouteFilters } from '@/composables/useOrderRouteFilters'
 import { usePage } from '@/composables/usePage'
@@ -233,6 +236,7 @@ import { throttle } from '@/utils/throttle'
 import { getColorSemaforoFinanciero, getIconoSemaforoFinanciero, getTextoSemaforoFinanciero } from '@/utils/orders/cobro'
 import { leerPagina } from '@/utils/pagination'
 import { useAppStore } from '@/stores/appStore'
+import { usePermissions } from '@/composables/usePermissions'
 import AddOrder from '../AddOrder.vue'
 import TableRentalDetails from './TableRentalDetails.vue'
 import PanelFacturas from '../PanelFacturas.vue'
@@ -242,6 +246,9 @@ import StateLegend from '@/components/shared/StateLegend.vue'
 import { ESTADOS_ALQUILER } from '@/utils/orders/alquiler'
 
 const appStore = useAppStore()
+// Sin «Ver facturas» no van la columna, las pildoras ni los filtros de cobro: el back no los responde.
+const { puede } = usePermissions()
+const veCobros = computed(() => puede('facturas.ver'))
 
 // ── Búsqueda paginada de clientes (autocomplete del filtro) ──
 const filter_client_id = ref(null)
@@ -256,7 +263,7 @@ const columnas = [
   { title: 'Cliente',           key: 'client_data.name' },
   { title: 'Equipos',           key: 'progress',    align: 'center', sortable: false },
   { title: 'Documentos',        key: 'documentos',  align: 'center', sortable: false, conEspacio: true },
-  { title: 'Estado Financiero', key: 'vinculo_financiero', align: 'center', sortable: false },
+  { title: 'Estado Financiero', key: 'vinculo_financiero', align: 'center', sortable: false, deCobro: true },
   { title: 'Opciones',          key: 'actions',     align: 'center', sortable: false },
   { title: '',                  key: 'data-table-expand' },
 ]
@@ -281,33 +288,28 @@ const cuentas = computed(() => ({ missing_payment: appStore.pendingPaymentsRenta
                                   missing_invoice: appStore.pendingInvoicesRentalCount }))
 
 
-const loading_list = ref(false)
 const total_orders = ref(0)
 const { opciones: options, alInicio } = usePage(() => retrieveOrders())
 
 // ── Data ──
-const { begin: beginOrdersLoad, isLatest: isLatestOrdersLoad } = useLatestRequest()
+const { cargando: loading_list, cargar, textoSinDatos } = useListLoad({ filas: orders, total: total_orders, porDefecto: 'No se pudo leer la lista de órdenes.' })
 
 const retrieveOrders = () => {
-  loading_list.value = true
-  const token = beginOrdersLoad()   // guard de secuencia: gana la carga más reciente
-  OrderDataService.getFiltered(
+  const pedir = () => OrderDataService.getFiltered(
     options.value.page, options.value.itemsPerPage, filter_client_id.value, filter_order.value,
     filter_client_ref.value, filter_date_gt.value, filter_date_lt.value,
     filter_status.value, 2, pildora.value,
     filter_invoice.value
-  ).then(res => {
-    if (!isLatestOrdersLoad(token)) return   // llegó una carga más nueva → no pisar
+  )
+  return cargar(pedir, (res) => {
     const pagina = leerPagina(res.data)
     reemplazarOrdenes(pagina.filas.map(orden => OrderMappers.getMap(orden)))
     total_orders.value = pagina.total
-  }).finally(() => {
-    if (isLatestOrdersLoad(token)) loading_list.value = false
   })
 }
 
 // Las pildoras de cobro, con los filtros de la pantalla.
-const cargarResumenes = () => Promise.all([
+const cargarResumenes = () => veCobros.value && Promise.all([
   OrderDataService.getPendingPaymentsSummary(2, filter_client_id.value, filter_order.value, filter_client_ref.value, filter_date_gt.value, filter_date_lt.value, filter_invoice.value)
     .then((res) => { appStore.setPendingPaymentsRentalCount(res.data.pending_payments) }).catch(() => {}),
   OrderDataService.getPendingInvoicesSummary(2, filter_client_id.value, filter_order.value, filter_client_ref.value, filter_date_gt.value, filter_date_lt.value, filter_invoice.value)

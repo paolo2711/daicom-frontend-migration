@@ -12,7 +12,7 @@
         <span class="mr-auto">
           Equipos <span class="text-medium-emphasis font-weight-regular">({{ equipments.length }})</span>
         </span>
-        <paginated-autocomplete ref="buscador" v-model="buscado" lista="inventario"
+        <paginated-autocomplete v-if="!soloLectura" ref="buscador" v-model="buscado" lista="inventario"
                                 :exclude-ids="equipments.map(e => e.equipment_id)"
                                 label="Agregar del inventario" :return-object="false" prepend-inner-icon="mdi-magnify"
                                 density="compact" variant="outlined" hide-details class="buscador-de-equipo"
@@ -24,7 +24,7 @@
               <v-list-item-subtitle>{{ detalleDe(item.raw) }}</v-list-item-subtitle>
             </v-list-item>
           </template>
-          <template #append>
+          <template v-if="puede('inventario.crear')" #append>
             <add-new-button texto="Nuevo equipo en el inventario" @click="nuevoEnInventario?.open()" />
           </template>
         </paginated-autocomplete>
@@ -49,7 +49,7 @@
         </v-table>
         <div v-else class="d-flex flex-column align-center justify-center fill-height ga-2 pa-8 text-medium-emphasis">
           <v-icon size="x-large">mdi-truck-delivery-outline</v-icon>
-          Agrega un equipo del inventario con el buscador de arriba.
+          {{ soloLectura ? 'Sin equipos.' : 'Agrega un equipo del inventario con el buscador de arriba.' }}
         </div>
       </div>
       <add-equipment ref="nuevoEnInventario" @saved="buscador?.reload()" />
@@ -64,13 +64,14 @@
     </template>
 
     <template #sin-detalle>
-      <detail-empty titulo="Equipo" icono="mdi-toolbox-outline" texto="Elige un equipo de la lista para ver y llenar sus datos." />
+      <detail-empty titulo="Equipo" icono="mdi-toolbox-outline" :texto="soloLectura ? 'Elige un equipo de la lista para ver sus datos.' : 'Elige un equipo de la lista para ver y llenar sus datos.'" />
     </template>
   </workspace-layout>
 </template>
 
 <script setup>
 import { ref, computed, watch, nextTick, defineAsyncComponent } from 'vue'
+import { useReadOnly } from '@/composables/useReadOnly'
 import PaginatedAutocomplete from '@/components/commonComponents/PaginatedAutocomplete.vue'
 import AddNewButton from '@/components/commonComponents/AddNewButton.vue'
 import DetailEmpty from '@/components/shared/DetailEmpty.vue'
@@ -80,6 +81,7 @@ import DetailPanel from '@/components/shared/DetailPanel.vue'
 import OptionRows from '@/components/shared/OptionRows.vue'
 import WorkspaceTabs from '@/components/shared/WorkspaceTabs.vue'
 import { useDetailOptions } from '@/composables/useDetailOptions'
+import { usePermissions } from '@/composables/usePermissions'
 import RowOrderRental from './RowOrderRental.vue'
 import PanelOrderRental from './PanelOrderRental.vue'
 import { useRowErrors } from '@/composables/useRowErrors'
@@ -94,6 +96,8 @@ const props = defineProps({
   opcionesDelPanel: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['update-list'])
+const soloLectura = useReadOnly()
+const { puede } = usePermissions()
 
 const equipments = ref([])
 const { errores, marcarErrores } = useRowErrors(equipments)

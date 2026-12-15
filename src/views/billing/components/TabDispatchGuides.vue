@@ -27,7 +27,7 @@
     <pdf-split-view v-model="vista" :items="guias" :pdf-de="g => g.pdf" :titulo-de="tituloDe" clave="guias">
       <table-loading-overlay :loading="cargando" :isEmpty="guias.length === 0">
         <v-data-table-server :key="claveDeColumnas(columnas)" :headers="columnas" :items="guias"
-                             :items-length="total" :loading="cargando"
+                             :items-length="total" :loading="cargando" :no-data-text="textoSinDatos"
                              item-value="id" class="elevation-0 rounded-lg tabla-mejorada bg-surface"
                              v-model:page="opciones.page" v-model:items-per-page="opciones.itemsPerPage"
                              hide-default-footer
@@ -58,13 +58,8 @@
 
     <state-legend titulo="Estados de la guía:" :estados="ESTADOS" />
 
-    <action-menu v-model:menu="menu" :acciones="accionesDe(menu.filas)"
-                 @accion="clave => ejecutarAccion(clave, menu.filas)" />
-    <dialog-dispatch-guide ref="formulario" @emitida="alEmitir" />
-    <dialog-cancel-dispatch-guide v-model="porAnular" @anulada="reemplazar" />
-    <panel-info-dispatch-guide v-model="abierta" :corregible="corregible" :acciones="abierta ? accionesDe([abierta]) : []"
-                               @corregir="corregir" @accion="clave => ejecutarAccion(clave, [abierta])"
-                               @cambiada="reemplazar" />
+    <action-menu v-model:menu="menu" :acciones="accionesDeGuia(menu.filas)"
+                 @accion="clave => panel.ejecutar('dispatchguide', clave, menu.filas[0])" />
   </div>
 </template>
 
@@ -80,33 +75,25 @@ import FilterBar from '@/components/shared/FilterBar.vue'
 import FilterPill from '@/components/shared/FilterPill.vue'
 import PdfSplitView from '@/components/shared/PdfSplitView.vue'
 import StateLegend from '@/components/shared/StateLegend.vue'
+import { useBillingPanel } from '@/composables/useBillingPanel'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useDateRangeFilter } from '@/composables/useDateRangeFilter'
-import { CLAVES_DEL_PDF, usePdfActions } from '@/composables/usePdfActions'
-import { useEmissionPanel } from '@/composables/useEmissionPanel'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { useOpenFromQuery } from '@/composables/useOpenFromQuery'
 import { usePage } from '@/composables/usePage'
 import { useRouteFilters } from '@/composables/useRouteFilters'
-import { useSwal } from '@/composables/useSwal'
 import BillingDataService from '@/services/billing/billingDataService'
-import { accionesPara } from '@/utils/actions'
 import { debounce } from '@/utils/debounce'
 import { fechaCorta } from '@/utils/dates'
-import { mensajeDeError } from '@/utils/errors'
-import { ACCIONES_GUIA } from '@/utils/billing/acciones'
-import { preguntarGuia, registrarBajaEnSol, reintentarEnvio } from '@/utils/billing/pendientes'
+import { accionesDeGuia } from '@/utils/billing/acciones'
 import { ESTADOS, FILTRO_DE_ESTADO, bajaPendienteEnSol } from '@/utils/billing/guias'
 import { leerPagina, porPagina } from '@/utils/pagination'
-import { abrirEnOtraPestana } from '@/utils/pdf'
 import { claveDeColumnas } from '@/utils/tables'
-import DialogCancelDispatchGuide from './DialogCancelDispatchGuide.vue'
-import DialogDispatchGuide from './DialogDispatchGuide.vue'
-import PanelInfoDispatchGuide from './PanelInfoDispatchGuide.vue'
 
-const swal = useSwal()
 const route = useRoute()
 const router = useRouter()
+// El panel de la guia y sus acciones (GlobalPanelDispatchGuide) son de toda la app: aca solo se piden.
+const panel = useBillingPanel()
 
 const EN_LA_LISTA_ANGOSTA = ['numero', 'fecha_emision', 'cliente']
 const columnas = computed(() => [
@@ -118,104 +105,35 @@ const columnas = computed(() => [
 
 const guias = ref([])
 const total = ref(0)
-const cargando = ref(false)
 const { opciones, alInicio } = usePage(() => recargar())
 const filtros = ref({ q: '', sunat: false, cliente: null, desde: '', hasta: '', estado: null })
 useRouteFilters(({ sunat }) => { filtros.value.sunat = Boolean(sunat) })
 const { rango, aplicarRango, limpiarRango } = useDateRangeFilter(filtros)
 const vista = ref(null)
-const formulario = ref(null)
 const tituloDe = (guia) => `${guia.numero} · ${guia.cliente_data.name}`
 
-const { begin, isLatest } = useLatestRequest()
+const { cargando, cargar, textoSinDatos } = useListLoad({ filas: guias, total, porDefecto: 'No se pudo leer la lista de guías.' })
 
-async function recargar () {
-  cargando.value = true
-  const turno = begin()
+function recargar () {
   const conValor = Object.fromEntries(Object.entries(filtros.value).filter(([, v]) => v))
-  try {
-    const { page, itemsPerPage } = opciones.value
-    const { data } = await BillingDataService.listDispatchGuides({ ...conValor, ...porPagina(page, itemsPerPage) })
-    if (!isLatest(turno)) return
+  const { page, itemsPerPage } = opciones.value
+  return cargar(() => BillingDataService.listDispatchGuides({ ...conValor, ...porPagina(page, itemsPerPage) }), ({ data }) => {
     const pagina = leerPagina(data)
     guias.value = pagina.filas
     total.value = pagina.total
-  } catch {
-    if (!isLatest(turno)) return
-    guias.value = []
-    total.value = 0
-  } finally {
-    if (isLatest(turno)) cargando.value = false
-  }
-}
-
-// La que se mira en su panel: la de Ver informacion o la recien emitida.
-const { abierta, corregible, alEmitir, corregir } = useEmissionPanel(formulario, recargar, guias)
-
-// Lo que vuelve reemplaza su fila y la del panel, que puede no estar en la pagina.
-function reemplazar (guia) {
-  const posicion = guias.value.findIndex(g => g.id === guia.id)
-  if (posicion !== -1) guias.value.splice(posicion, 1, guia)
-  if (abierta.value?.id === guia.id) abierta.value = guia
-}
-
-// Abrir una guia en espera le pregunta de nuevo a SUNAT (el back lo hace al leerla).
-async function abrirFormulario (ordenIds = [], plantilla = null) {
-  try {
-    const { data: nueva } = await BillingDataService.newDispatchGuide(ordenIds)
-    const { data: base } = plantilla ? await BillingDataService.getDispatchGuide(plantilla.id) : { data: null }
-    formulario.value?.open(nueva, base)
-  } catch (error) {
-    swal.fire({ icon: 'error', title: 'No se abrió la guía',
-                text: mensajeDeError(error, 'No se pudieron leer los datos.') })
-  }
+  })
 }
 
 // Desde el panel de subidas: la guia que SUNAT rechazo, en su panel.
-useOpenFromQuery(async (_, id) => {
-  try {
-    const guia = leerPagina((await BillingDataService.listDispatchGuides({ guia_id: id })).data).filas[0]
-    if (!guia) return swal.fire({ icon: 'info', title: 'No se abrió la guía', text: 'Ya no está en Facturación.' })
-    abierta.value = guia
-  } catch (error) {
-    swal.fire({ icon: 'error', title: 'No se abrió la guía', text: mensajeDeError(error, 'No se pudo leer.') })
-  }
-})
-
-const porAnular = ref(null)
+useOpenFromQuery((_, id) => panel.abrir('dispatchguide', id))
 
 // Con PDF se ve al costado; sin PDF (rechazada, en espera) se abre lo que le pasa.
 function abrir (guia) {
   if (guia.pdf) vista.value = guia.id
-  else abierta.value = guia
+  else panel.abrir('dispatchguide', guia)
 }
-
-async function resolver (accion, guia) {
-  const resuelta = await accion(guia.id, guia.numero)
-  if (resuelta) reemplazar(resuelta)
-}
-
 
 const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(guias)
-const delPdf = usePdfActions()
-const accionesDe = (filas) => accionesPara(ACCIONES_GUIA, filas, () => true)
-function ejecutarAccion (clave, [guia]) {
-  if (CLAVES_DEL_PDF.includes(clave)) return delPdf(clave, guia.pdf, guia.nombre_pdf)
-  switch (clave) {
-    case 'xml': return abrirEnOtraPestana(guia.xml)
-    case 'cdr': return abrirEnOtraPestana(guia.cdr)
-    case 'consultar': return resolver(preguntarGuia, guia)
-    case 'plantilla': return abrirFormulario([], guia)
-    case 'anular':
-      porAnular.value = guia
-      break
-    case 'baja-en-sol': return resolver(registrarBajaEnSol, guia)
-    case 'reintentar': return resolver(reintentarEnvio, guia)
-    case 'info':
-      abierta.value = guia
-      break
-  }
-}
 
 watch(filtros, debounce(alInicio), { deep: true })
 
@@ -227,9 +145,9 @@ onMounted(() => {
   const ids = String(route.query.ordenes || '').split(',').filter(Boolean)
   if (!ids.length) return
   router.replace({ query: {} })
-  abrirFormulario(ids)
+  panel.emitirGuia(ids)
 })
 onUnmounted(() => window.removeEventListener('wss-reload-dispatch-guides', recargar))
 
-defineExpose({ nuevo: () => abrirFormulario() })
+defineExpose({ nuevo: () => panel.emitirGuia() })
 </script>

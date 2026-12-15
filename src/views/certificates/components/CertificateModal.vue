@@ -45,10 +45,10 @@
           </v-row>
         </v-sheet>
 
-        <v-form :disabled="cargando" @submit.prevent>
+        <v-form :disabled="cargando || soloLectura" @submit.prevent>
           <v-row dense>
             <v-col cols="12">
-              <ClientLookupBar v-model="form.client" :seed="ficha.client_data" creatable />
+              <ClientLookupBar v-model="form.client" :seed="ficha.client_data" :creatable="!soloLectura" />
             </v-col>
 
             <v-col cols="12" :class="{ 'sin-boton': !puedeCrearEquipo }">
@@ -58,7 +58,7 @@
                 lista="equipos"
                 :return-object="false" item-title="name" item-value="id"
                 :seed="equipSeed" @selected="conSuLaboratorio"
-                label="Equipo" :disabled="publicado"
+                label="Equipo" :disabled="soloLectura || publicado"
                 density="compact" variant="outlined" hide-details="auto"
                 prepend-inner-icon="mdi-toolbox-outline"
                 clearable
@@ -75,8 +75,8 @@
                                       :return-object="false" item-title="name" item-value="id"
                                       density="compact" hide-details="auto"
                                       prepend-inner-icon="mdi-flask-outline"
-                                      clearable variant="outlined" label="Laboratorio" :disabled="publicado">
-                <template #append>
+                                      clearable variant="outlined" label="Laboratorio" :disabled="soloLectura || publicado">
+                <template v-if="puedeCrearLaboratorio" #append>
                   <add-new-button texto="Nuevo laboratorio" @click="labDialogOpen = true" />
                 </template>
               </paginated-autocomplete>
@@ -86,7 +86,7 @@
               <v-row dense>
                 <v-col v-for="campo in DEL_EQUIPO" :key="campo.clave" cols="12" md="4">
                   <v-text-field v-model="form[campo.clave]" :label="campo.etiqueta" :prepend-inner-icon="campo.icono"
-                                maxlength="256" :disabled="publicado" density="compact" variant="outlined"
+                                maxlength="256" :disabled="soloLectura || publicado" density="compact" variant="outlined"
                                 hide-details="auto" />
                 </v-col>
                 <v-col v-if="publicado" cols="12" class="text-caption text-medium-emphasis pt-0">
@@ -111,7 +111,14 @@
         </v-form>
       </v-card-text>
 
-      <v-card-actions class="px-6 pb-4 pt-2">
+      <v-card-actions v-if="soloLectura" class="px-6 pb-4 pt-2">
+        <v-spacer/>
+        <span class="text-body-2 text-medium-emphasis mr-3">
+          Solo para ver: lo cambia quien tenga «Editar certificados», en Administración › Permisos.
+        </span>
+        <v-btn variant="flat" class="font-weight-bold rounded-lg px-6" @click="close">Cerrar</v-btn>
+      </v-card-actions>
+      <v-card-actions v-else class="px-6 pb-4 pt-2">
         <v-spacer/>
         <v-btn variant="flat" class="font-weight-bold rounded-lg mr-3 px-6" @click="close">Cancelar</v-btn>
         <v-btn color="primary" variant="flat" elevation="2" class="text-white font-weight-bold rounded-lg px-6" @click="save"
@@ -139,7 +146,7 @@ import AddNewButton from '@/components/commonComponents/AddNewButton.vue'
 import ClientLookupBar from '@/components/shared/ClientLookupBar.vue'
 import EquipoMaestroModal from '@/views/equipments/components/EquipoMaestroModal.vue'
 import { usePermissions } from '@/composables/usePermissions'
-import { EDITAR_CATALOGO } from '@/utils/equipments/catalogo'
+import { provideReadOnly } from '@/composables/useReadOnly'
 import CertificateDataService from '@/services/certificates/certificateDataService.js'
 import CertificateMappers from '@/mappers/certificateMappers.js'
 import CorrelativeDataService from '@/services/correlative/correlativeDataService.js'
@@ -170,7 +177,9 @@ const correlativoNuevo = ref('')
 
 const equipoMaestroModalRef = ref(null)
 // Un equipo nuevo en el catalogo es parte de editarlo: sin el permiso, se pide a quien lo tenga.
-const puedeCrearEquipo = usePermissions().hasAction(EDITAR_CATALOGO)
+const { puede } = usePermissions()
+const puedeCrearEquipo = computed(() => puede('catalogo.editar') && !soloLectura.value)
+const puedeCrearLaboratorio = computed(() => puede('laboratorios.crear') && !soloLectura.value)
 const batchActionModalRef = ref(null)
 const equipCatalogRef = ref(null)
 const labComboRef = ref(null)
@@ -207,7 +216,10 @@ const codigoNuevo = computed(() => {
   return `${(form.value.emission_date || '').slice(0, 4)}-${String(correlativoNuevo.value).padStart(8, '0')}`
 })
 
-const puedeCorregir = computed(() => ficha.value.status !== ANULADO)
+const puedeCorregir = computed(() => ficha.value.status !== ANULADO && puede('certificados.editar'))
+// Uno guardado, para quien no lo puede editar: se ve igual y dice quien lo cambia (R9).
+const soloLectura = computed(() => isEdit.value && !puede('certificados.editar'))
+provideReadOnly(soloLectura)
 
 const estado = computed(() => {
   const cert = ficha.value

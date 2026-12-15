@@ -12,11 +12,11 @@
         style="max-width: 18.75rem;"
       />
       <v-select
-        v-model="filtros.kind"
+        v-model="filtros.rol"
         :items="roles"
         item-title="name"
         item-value="id"
-        :item-props="propsDeRol(isSuperAdmin, 'Solo los ve un administrador')"
+        :item-props="propsDeRol(esAdmin, 'Solo los ve un administrador')"
         label="Rol"
         clearable
         hide-details
@@ -37,6 +37,7 @@
       :items="users"
       :items-length="total_users"
       :loading="loading"
+      :no-data-text="textoSinDatos"
       item-value="id"
       :hover="false"
       class="elevation-0 rounded-lg tabla-mejorada bg-surface"
@@ -82,7 +83,7 @@ import TableLoadingOverlay from '@/components/commonComponents/TableLoadingOverl
 import ActionMenu from '@/components/shared/ActionMenu.vue'
 import { useActionCall } from '@/composables/useActionCall'
 import { useContextMenu } from '@/composables/useContextMenu'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { usePage } from '@/composables/usePage'
 import { usePermissions } from '@/composables/usePermissions'
 import { accionesPara } from '@/utils/actions'
@@ -90,7 +91,7 @@ import { debounce } from '@/utils/debounce'
 import { mensajeDeError } from '@/utils/errors'
 import { leerPagina, porPagina } from '@/utils/pagination'
 import { ACCIONES_USUARIO } from '@/utils/users/acciones'
-import { propsDeRol } from '@/utils/users/roles'
+import { camposDeRol, conAdministrador, propsDeRol } from '@/utils/users/roles'
 
 const UserFormDialog = defineAsyncComponent(() => import('@/views/access/users/components/UserFormDialog.vue'))
 
@@ -99,21 +100,20 @@ const headers = [
   { title: 'Nombre', key: 'first_name', sortable: false },
   { title: 'Apellidos', key: 'last_name', sortable: false },
   { title: 'Correo', key: 'email', sortable: false },
-  { title: 'Rol', key: 'kind_description', sortable: false },
+  { title: 'Rol', key: 'rol_nombre', sortable: false },
   { title: 'Opciones', key: 'acciones', align: 'center', sortable: false },
 ]
 
 const users = ref([])
 const total_users = ref(0)
-const loading = ref(false)
-const filtros = ref({ search: '', kind: null })
+const filtros = ref({ search: '', rol: null })
 const { opciones: options, alInicio } = usePage(() => retrieveAllUsers())
 
 // Los roles del filtro, que el formulario usa tambien.
 const roles = ref([])
-const { isSuperAdmin } = usePermissions()
+const { esAdmin } = usePermissions()
 const cargarRoles = () => RoleDataService.getAll().then((res) => {
-  roles.value = res.data.map(RoleMappers.fullMap)
+  roles.value = conAdministrador(res.data.map(RoleMappers.fullMap))
 }).catch((err) => {
   Swal.fire({ icon: 'error', title: 'Error', text: mensajeDeError(err, 'No se pudieron leer los roles.') })
 })
@@ -122,21 +122,16 @@ const dialogOpen = ref(false)
 const selectedUser = ref(null)
 const abrirFormulario = (user) => { selectedUser.value = user; dialogOpen.value = true }
 
-const { begin: beginLoad, isLatest: isLatestLoad } = useLatestRequest()
+const { cargando: loading, cargar, textoSinDatos } = useListLoad({ filas: users, total: total_users, porDefecto: 'No se pudo leer la lista de usuarios.' })
 
 const retrieveAllUsers = () => {
-  loading.value = true
-  const token = beginLoad()
   const pagina = porPagina(options.value.page, options.value.itemsPerPage)
-  UserDataService.getFiltered({ ...filtros.value, ...pagina }).then((res) => {
-    if (!isLatestLoad(token)) return
+  const { search, rol } = filtros.value
+  const porRol = rol == null ? {} : camposDeRol(rol)
+  return cargar(() => UserDataService.getFiltered({ search, ...porRol, ...pagina }), (res) => {
     const leida = leerPagina(res.data)
     users.value = leida.filas.map(UserMappers.getMap)
     total_users.value = leida.total
-  }).catch((err) => {
-    Swal.fire({ icon: 'error', title: 'Error', text: mensajeDeError(err, 'No se pudo leer la lista de usuarios.') })
-  }).finally(() => {
-    if (isLatestLoad(token)) loading.value = false
   })
 }
 
@@ -144,7 +139,7 @@ watch(filtros, debounce(alInicio), { deep: true })
 
 const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(users)
 const { confirmarYLlamar } = useActionCall()
-const accionesDe = (filas) => accionesPara(ACCIONES_USUARIO, filas, () => true)
+const accionesDe = (filas) => accionesPara(ACCIONES_USUARIO, filas)
 
 async function ejecutarAccion (clave, [usuario]) {
   switch (clave) {

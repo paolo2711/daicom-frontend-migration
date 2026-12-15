@@ -1,7 +1,6 @@
 import InventoryDataService from '@/services/inventory/inventoryDataService'
 import { useActionCall } from '@/composables/useActionCall'
 import { useContextMenu } from '@/composables/useContextMenu'
-import { usePermissions } from '@/composables/usePermissions'
 import { accionesPara } from '@/utils/actions'
 import { ACCIONES_INVENTARIO } from '@/utils/equipments/acciones'
 
@@ -9,10 +8,9 @@ import { ACCIONES_INVENTARIO } from '@/utils/equipments/acciones'
 // pestaña (0 datos y fotos, 1 certificado).
 export function useInventoryActions(lista, { editar, verHistorial, alEliminar }) {
   const { confirmarYLlamar } = useActionCall()
-  const { hasAction } = usePermissions()
   const { menu, alClickDerecho, alBotonDeFila, estaEnElMenu } = useContextMenu(lista)
 
-  const accionesDe = (equipos) => accionesPara(ACCIONES_INVENTARIO, equipos, hasAction)
+  const accionesDe = (equipos) => accionesPara(ACCIONES_INVENTARIO, equipos)
 
   async function eliminar (equipo) {
     const hecho = await confirmarYLlamar({

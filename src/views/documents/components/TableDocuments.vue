@@ -34,6 +34,7 @@
         :items="documentos"
         :items-length="total"
         :loading="cargando"
+        :no-data-text="textoSinDatos"
         item-value="id"
         class="elevation-0 rounded-lg tabla-mejorada bg-surface"
         v-model:page="opciones.page"
@@ -99,7 +100,7 @@ import FilterBar from '@/components/shared/FilterBar.vue'
 import StateLegend from '@/components/shared/StateLegend.vue'
 import PdfSplitView from '@/components/shared/PdfSplitView.vue'
 import { useDocumentActions } from '@/composables/useDocumentActions'
-import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useListLoad } from '@/composables/useListLoad'
 import { usePage } from '@/composables/usePage'
 import { debounce } from '@/utils/debounce'
 import { fechaCorta } from '@/utils/dates'
@@ -133,7 +134,6 @@ const columnas = computed(() => [
 
 const documentos = ref([])
 const total = ref(0)
-const cargando = ref(false)
 const { opciones, alInicio } = usePage(() => recargar())
 const filtros = ref({
   document_number: '', kind: null, client: null, status: null, currency: null, date_gt: '', date_lt: '',
@@ -152,30 +152,21 @@ const limpiarFechas = () => {
   aplicarFechas()
 }
 
-const { begin, isLatest } = useLatestRequest()
+const { cargando, cargar, textoSinDatos } = useListLoad({ filas: documentos, total, porDefecto: 'No se pudo leer la lista de documentos.' })
 
-async function recargar () {
-  cargando.value = true
-  const turno = begin()
+function recargar () {
   // Los vacios no viajan: el back los tomaria como un filtro mas.
   const conValor = Object.fromEntries(Object.entries(filtros.value).filter(([, v]) => v))
-  try {
-    const { data } = await DocumentsDataService.getAll({
-      document_type: props.tipo,
-      ...conValor,
-      ...porPagina(opciones.value.page, opciones.value.itemsPerPage),
-    })
-    if (!isLatest(turno)) return
+  const pedir = () => DocumentsDataService.getAll({
+    document_type: props.tipo,
+    ...conValor,
+    ...porPagina(opciones.value.page, opciones.value.itemsPerPage),
+  })
+  return cargar(pedir, ({ data }) => {
     const pagina = leerPagina(data)
     documentos.value = pagina.filas
     total.value = pagina.total
-  } catch {
-    if (!isLatest(turno)) return
-    documentos.value = []
-    total.value = 0
-  } finally {
-    if (isLatest(turno)) cargando.value = false
-  }
+  })
 }
 
 // Cambio un documento: se reemplaza su fila, si esta en la pagina.

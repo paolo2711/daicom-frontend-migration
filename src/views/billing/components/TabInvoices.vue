@@ -122,6 +122,7 @@
     <action-menu v-model:menu="menu" :acciones="accionesDeFactura(menu.filas)"
                  @accion="clave => panel.ejecutar('invoice', clave, menu.filas[0])" />
     <dialog-upload-invoices v-model="creando" :pdfs="pdfsSoltados" @guardadas="recargar" />
+    <dialog-upload-constancias v-model="subiendoConstancias" @guardadas="recargar" />
     <dialog-export-invoices v-model="exportando" />
   </pdf-drop-zone>
 </template>
@@ -151,7 +152,7 @@ import InvoiceMappers from '@/mappers/invoiceMappers'
 import BillingDataService from '@/services/billing/billingDataService'
 import { accionesDeFactura } from '@/utils/billing/acciones'
 import {
-  DETRACCION_SIN_CONSTANCIA, EMITIR, FILTRO_DE_ESTADO, FILTRO_DE_ORDEN, FILTRO_DE_ORIGEN, PILDORAS_DE_FACTURAS, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, estadoDe, montoDe, tipoDe,
+  CONSTANCIAS, DETRACCION_SIN_CONSTANCIA, EMITIR, FILTRO_DE_ESTADO, FILTRO_DE_ORDEN, FILTRO_DE_ORIGEN, PILDORAS_DE_FACTURAS, SUBIR, TIPOS, TONOS_DE_FACTURA, cobroDe, condicionDe, estadoDe, montoDe, tipoDe,
 } from '@/utils/billing/facturas'
 import { ACEPTADA, ESTADOS as ESTADOS_SUNAT } from '@/utils/billing/sunat'
 import { fechaCorta } from '@/utils/dates'
@@ -161,6 +162,7 @@ import { leerPagina, porPagina } from '@/utils/pagination'
 import { avisarSoloPdf } from '@/utils/pdf'
 import { claveDeColumnas } from '@/utils/tables'
 import DialogExportInvoices from './DialogExportInvoices.vue'
+import DialogUploadConstancias from './DialogUploadConstancias.vue'
 import DialogUploadInvoices from './DialogUploadInvoices.vue'
 
 const route = useRoute()
@@ -225,6 +227,7 @@ async function refrescarFila (event) {
 const exportando = ref(false)
 const creando = ref(false)
 const pdfsSoltados = ref([])
+const subiendoConstancias = ref(false)
 
 function subir (pdfs = []) {
   pdfsSoltados.value = pdfs
@@ -260,5 +263,10 @@ onUnmounted(() => {
   window.removeEventListener('wss-update-invoice-row', refrescarFila)
 })
 
-defineExpose({ nuevo: (opcion) => (opcion === EMITIR ? panel.emitirFactura() : subir()) })
+const NUEVO = {
+  [EMITIR]: () => panel.emitirFactura(),
+  [SUBIR]: () => subir(),
+  [CONSTANCIAS]: () => { subiendoConstancias.value = true },
+}
+defineExpose({ nuevo: (opcion) => NUEVO[opcion]() })
 </script>

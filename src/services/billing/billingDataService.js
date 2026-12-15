@@ -121,6 +121,10 @@ class BillingDataService {
   newUpload() {
     return axios.get("billing/invoices/subir/nueva/", { headers: authHeader() });
   }
+  // Las constancias de detraccion de SUNAT, con su factura; no guarda nada.
+  readConstancias(data) {
+    return axios.post("billing/invoices/constancias/", data, { headers: authHeader() });
+  }
   extractInvoiceData(data) {
     return axios.post("billing/invoices/extract/", data, { headers: authHeader() });
   }

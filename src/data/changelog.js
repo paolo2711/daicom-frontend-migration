@@ -19,6 +19,33 @@
 // Convencion de version: MAYOR.modulo.arreglosGrandes.arreglosChicos
 export const CHANGELOG = [
   {
+    version: '3.11.8.0',
+    fecha: '2026-12-15',
+    nuevo: [
+      'Facturas: «Subir constancias de detracción» registra cada constancia de SUNAT en su factura, como abono de detracción o como autodetracción.',
+      'Facturas: estado «Por depositar» para la factura que el cliente pagó entera y cuya autodetracción falta depositar; Inicio dice cuántas son y cuánto llevar al banco.',
+      'Facturas: al editar una factura subida se puede cambiar su PDF, y el nuevo se vuelve a leer.',
+      'Órdenes y Certificados: «Ver información» abre el panel de la factura desde el Cobro y desde la tarjeta de la orden.',
+      'Guías: «Servicio de calibración y mantenimiento» y «Traslado de equipos para servicio» entre los motivos de «Otros».',
+    ],
+    cambio: [
+      'Permisos: cada rol se arma marcando qué puede ver, crear, editar o anular en cada parte de la app, y nadie ve datos ni botones de lo que no tiene.',
+      'Lo que un usuario puede ver pero no editar se abre en gris, con quién lo puede cambiar.',
+      '«Últimas acciones» de Inicio muestra solo lo de las partes de la app que cada uno ve.',
+      'Facturas: la detracción que deposita el cliente se muestra aparte y ya no cuenta como abono.',
+      'Guías: el motivo de traslado ofrece solo los que SUNAT acepta con los datos de la guía.',
+      'Una lista que no carga dice por qué, en vez de «No hay datos disponibles».',
+      'La campana suena una vez por tanda de avisos, con un sonido nuevo.',
+      'Órdenes: los botones del Cobro tienen el mismo ancho.',
+    ],
+    arreglo: [
+      'Guías: buscar por número vuelve a funcionar.',
+      'Facturas: una factura pagada por encima de lo que recibe DAICOM, sin llegar al total, ya no sale «Pagado».',
+      'Nota de crédito: lo que queda por cobrar ya no resta dos veces la detracción depositada.',
+      'Facturas: la fila se actualiza sola cuando SUNAT acepta o rechaza una nota de crédito.',
+    ],
+  },
+  {
     version: '3.11.7.0',
     fecha: '2026-12-07',
     nuevo: [

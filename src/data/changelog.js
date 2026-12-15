@@ -19,6 +19,13 @@
 // Convencion de version: MAYOR.modulo.arreglosGrandes.arreglosChicos
 export const CHANGELOG = [
   {
+    version: '3.11.8.2',
+    fecha: '2026-12-15',
+    arreglo: [
+      'Facturas: una detracción depositada a medias ya no parece completa en la barra de Cobro: lo que falta depositar queda en gris.',
+    ],
+  },
+  {
     version: '3.11.8.1',
     fecha: '2026-12-15',
     cambio: [

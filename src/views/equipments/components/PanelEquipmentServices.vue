@@ -26,8 +26,10 @@
           <div class="flex-grow-1 min-w-0">
             <div class="text-body-2 font-weight-medium">{{ servicio.nombre }}</div>
             <div class="text-caption text-medium-emphasis">
-              {{ servicio.tipo_servicio_label }} · Estándar {{ monto(servicio.precio_estandar) }}
-              · Corporativo {{ monto(servicio.precio_corporativo) }}
+              {{ servicio.tipo_servicio_label }}
+              <template v-if="'precio_estandar' in servicio">
+                · Estándar {{ monto(servicio.precio_estandar) }} · Corporativo {{ monto(servicio.precio_corporativo) }}
+              </template>
             </div>
           </div>
           <v-btn v-if="puedeEditar" icon="mdi-dots-vertical" variant="text" density="comfortable"

@@ -46,6 +46,7 @@ export default {
       // Con cuanto queda pagada: el total sin la detraccion que no tiene constancia.
       a_recibir: element.a_recibir != null ? Number(element.a_recibir) : 0,
       detraccion_sin_constancia: Number(element.detraccion_sin_constancia) || 0,
+      detraccion_sin_depositar: Number(element.detraccion_sin_depositar) || 0,
       dias_de_atraso: element.dias_de_atraso ?? null,
 
       // ─── ÓRDENES VINCULADAS ───

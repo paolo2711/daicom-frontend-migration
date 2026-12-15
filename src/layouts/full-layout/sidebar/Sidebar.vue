@@ -138,6 +138,7 @@ import { useNotificationStore } from '@/stores/notificationStore'
 import { ADMINISTRACION, MENU } from '@/layouts/full-layout/sidebar/SidebarItems'
 import { usePermissions } from '@/composables/usePermissions'
 import { sinBeta } from '@/utils/beta'
+import { sonarCampana } from '@/utils/notificationSound'
 import BaseItem from '@/components/commonComponents/BaseItem.vue'
 import NotificationsPanel from '@/components/commonComponents/NotificationsPanel.vue'
 
@@ -148,26 +149,6 @@ const notifStore = useNotificationStore()
 
 //  Campanazo: al llegar una notificacion nueva, la campana se sacude y suena.
 const bellShake = ref(false)
-
-const sonarCampana = () => {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext
-    if (!AudioCtx) return
-    const ctx = new AudioCtx()
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(880, ctx.currentTime)          // La6, un "ding" suave
-    osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.18)
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.09, ctx.currentTime + 0.02)  // volumen bajo
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35)
-    osc.connect(gain); gain.connect(ctx.destination)
-    osc.start()
-    osc.stop(ctx.currentTime + 0.36)
-    osc.onended = () => { try { ctx.close() } catch (e) { /* noop */ } }
-  } catch (e) { /* audio bloqueado hasta 1ra interacción: no pasa nada */ }
-}
 
 watch(() => notifStore.pulse, () => {
   bellShake.value = false

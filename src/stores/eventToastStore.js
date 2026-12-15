@@ -5,7 +5,7 @@ import { TOAST_CATALOG } from '@/services/notifications/eventToasts'
 // Pila de los toasts de evento. Sigue agrupando los del mismo tipo en uno que
 // crece ("8 firmados"), pero ahora si son de tipos distintos se apilan.
 const TIMEOUT = 4000       // ms visibles
-const LOTE_MS = 6000       // gap máximo para considerar el mismo lote
+export const LOTE_MS = 6000       // gap máximo para considerar el mismo lote
 
 let seq = 0
 

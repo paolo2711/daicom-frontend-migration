@@ -39,7 +39,9 @@ export default {
       estado: element.estado ?? DEUDA,
 
       // ─── CEREBRO FINANCIERO DE LA FACTURA ───
-      total_pagado: element.total_pagado != null ? Number(element.total_pagado) : 0,
+      // Lo que pago el cliente a DAICOM; la detraccion que deposito en el Banco de la Nacion va aparte.
+      abonado: Number(element.abonado) || 0,
+      detraccion_con_constancia: Number(element.detraccion_con_constancia) || 0,
       saldo_pendiente: element.saldo_pendiente != null ? Number(element.saldo_pendiente) : 0,
       // Con cuanto queda pagada: el total sin la detraccion que no tiene constancia.
       a_recibir: element.a_recibir != null ? Number(element.a_recibir) : 0,

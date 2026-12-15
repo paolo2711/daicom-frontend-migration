@@ -1,4 +1,4 @@
-import { DETRACCION_DEPOSITADA, DETRACCION_POR_DEPOSITAR, formaDePago } from '@/utils/billing/facturas'
+import { DETRACCION, DETRACCION_DEPOSITADA, DETRACCION_POR_DEPOSITAR, formaDePago } from '@/utils/billing/facturas'
 import { fechaCorta } from '@/utils/dates'
 import { monto } from '@/utils/money'
 
@@ -38,12 +38,17 @@ export function desgloseDeFactura (factura, abonos = null) {
     filas.push({ titulo: 'Detracción', valor: monto(factura.detraccion_sin_constancia, moneda),
                  detalle: 'sin constancia', resta: true })
   }
+  if (factura.detraccion_con_constancia) {
+    filas.push({ titulo: 'Detracción', valor: monto(factura.detraccion_con_constancia, moneda), detalle: 'depositada',
+                 resta: true })
+  }
   if (abonos) {
-    abonos.forEach(a => filas.push({ titulo: `Abono ${fechaCorta(a.payment_date)}`, valor: monto(a.amount, a.currency),
-                                     detalle: formaDePago(a).texto, resta: true }))
+    abonos.filter(a => a.payment_method !== DETRACCION)
+      .forEach(a => filas.push({ titulo: `Abono ${fechaCorta(a.payment_date)}`, valor: monto(a.amount, a.currency),
+                                 detalle: formaDePago(a).texto, resta: true }))
   } else {
     const n = factura.cantidad_de_abonos
-    filas.push({ titulo: 'Abonado', valor: monto(factura.total_pagado, moneda), resta: true,
+    filas.push({ titulo: 'Abonado', valor: monto(factura.abonado, moneda), resta: true,
                  detalle: n ? `${n} ${n === 1 ? 'abono' : 'abonos'}` : 'Sin abonos' })
   }
   return { filas, final: loQueQueda(Number(factura.saldo_pendiente), moneda), aparte: autodetraccionDe(factura) }

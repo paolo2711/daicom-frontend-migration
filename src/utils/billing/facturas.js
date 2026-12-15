@@ -94,7 +94,8 @@ export const anulada = (factura) => factura.estado === ANULADA
 
 // La columna Cobro: cuanto falta y la barra. Debajo, solo lo que se aparta de lo normal.
 export function cobroDe (factura) {
-  const { a_recibir: neto, total_pagado: pagado, saldo_pendiente: saldo, currency } = factura
+  const { abonado: pagado, saldo_pendiente: saldo, currency } = factura
+  const neto = factura.a_recibir - factura.detraccion_con_constancia
   const abonos = `${factura.cantidad_de_abonos} ${factura.cantidad_de_abonos === 1 ? 'abono' : 'abonos'}`
   if (anulada(factura)) return { texto: 'Anulada', detalle: pagado > 0 ? abonos : '', porcentaje: null }
   const porcentaje = neto > 0 ? Math.min(100, Math.round((pagado / neto) * 100)) : 0

@@ -22,6 +22,7 @@ class CompanyMappers {
             credit_note_series: element.credit_note_series,
             credit_note_correlative: element.credit_note_correlative,
             detraction_account: element.detraction_account,
+            tolerancia_de_cobro: element.tolerancia_de_cobro,
             order_service_correlative: element.order_service_correlative,
             order_rental_correlative: element.order_rental_correlative,
             inventory_correlative: element.inventory_correlative,

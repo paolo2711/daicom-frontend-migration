@@ -43,6 +43,8 @@ export default {
       abonado: Number(element.abonado) || 0,
       detraccion_con_constancia: Number(element.detraccion_con_constancia) || 0,
       saldo_pendiente: element.saldo_pendiente != null ? Number(element.saldo_pendiente) : 0,
+      falto: Number(element.falto) || 0,
+      tolerancia_de_cobro: Number(element.tolerancia_de_cobro) || 0,
       // Con cuanto queda pagada: el total sin la detraccion que no tiene constancia.
       a_recibir: element.a_recibir != null ? Number(element.a_recibir) : 0,
       detraccion_sin_constancia: Number(element.detraccion_sin_constancia) || 0,

@@ -134,7 +134,10 @@ export function cobroDe (factura) {
              detalle: saldo < 0 ? `Pagado de más ${monto(-saldo, currency)}` : '' }
   }
   if (saldo < 0) return { texto: `Excedido ${monto(-saldo, currency)}`, tramos, tono: 'warning' }
-  if (saldo === 0 && pagado > 0) return { texto: 'Pagada', tramos, tono: 'success' }
+  if (factura.estado === PAGADO) {
+    const detalle = factura.falto ? `Faltó ${monto(factura.falto, currency)}` : ''
+    return { texto: 'Pagada', tramos, tono: 'success', detalle }
+  }
   return { texto: `Falta ${monto(saldo, currency)}`, tramos,
            detalle: pagado > 0 ? `Abonado ${importe(pagado)} de ${importe(neto)}` : '' }
 }

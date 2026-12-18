@@ -108,6 +108,10 @@
           </div>
           <file-preview-field :disabled="!puedeEditar" v-model="archivos.bank_accounts_image" class="imagen" etiqueta="Imagen de las cuentas"
                               :actual="d.bank_accounts_image" icono="mdi-bank-outline" />
+          <div class="titulo-de-seccion">Cobro</div>
+          <v-text-field v-model="d.tolerancia_de_cobro" label="Pagada si falta menos de" type="number" step="0.01" min="0"
+                        hint="En su moneda · 0: hasta el último céntimo" persistent-hint
+                        :rules="reglas.tolerancia" v-bind="CAMPO_DE_FORMULARIO" class="campo-corto" />
         </template>
 
         <template v-else-if="abierta === 'certificados'">
@@ -193,7 +197,7 @@ const SECCIONES = [
   {
     clave: 'facturacion', ilustracion: 'facturacion', titulo: 'Facturación', icono: 'mdi-receipt-text-outline',
     campos: [...SERIES.flatMap(([serie, correlativo]) => [serie, correlativo]), 'detraction_account', 'bank_accounts',
-      'bank_accounts_image'],
+      'bank_accounts_image', 'tolerancia_de_cobro'],
     archivos: ['bank_accounts_image'],
     resumen: (d) => `${d.invoice_series || 'Sin serie'} · sigue el ${d.invoice_correlative || '—'} · ${d.bank_accounts.length} cuenta(s)`,
   },
@@ -233,6 +237,7 @@ const formulario = ref(null)
 const reglas = {
   nombre: CompanyRules.name_rules(), documento: CompanyRules.document_rules(), direccion: CompanyRules.address_rules(),
   telefono: CompanyRules.phone_rules(), correo: CompanyRules.email_rules(), correlativo: CompanyRules.correlative_rules(),
+  tolerancia: CompanyRules.tolerancia_rules(),
 }
 
 function fijarTodo (empresa) {
@@ -288,7 +293,8 @@ async function guardar () {
     for (const c in archivos.value) archivos.value[c] = null
     Toast.fire({ ...appStore.toastGuardadoExito, title: `${s.titulo}: guardado` })
   } catch (e) {
-    const nombres = { email: 'Correo', name: 'Nombre', address: 'Dirección', phone: 'Teléfono' }
+    const nombres = { email: 'Correo', name: 'Nombre', address: 'Dirección', phone: 'Teléfono',
+                      tolerancia_de_cobro: 'Pagada si falta menos de' }
     Swal.fire({ ...appStore.errorSavedOptions, text: mensajeDeError(e, 'No se pudo guardar.', nombres) })
   } finally {
     guardando.value = false

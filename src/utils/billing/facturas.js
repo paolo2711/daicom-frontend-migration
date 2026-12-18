@@ -109,11 +109,10 @@ function tramosDe (factura) {
   const deDaicom = [DETRACCION_POR_DEPOSITAR, DETRACCION_DEPOSITADA].includes(factura.estado_de_la_detraccion)
   const tramos = [{ clase: 'abonado', valor: factura.abonado }]
   if (!deDaicom) {
-    const depositada = Math.min(factura.detraccion_con_constancia, factura.detraccion_amount)
-    tramos.unshift({ clase: 'depositada', valor: depositada },
+    tramos.unshift({ clase: 'depositada', valor: factura.detraccion_con_constancia },
                    { clase: 'sin-depositar', valor: factura.detraccion_sin_depositar })
   }
-  const total = factura.a_recibir + factura.detraccion_sin_constancia
+  const total = factura.total_vigente
   let libre = 100
   return tramos.filter(tramo => tramo.valor > 0 && total > 0).map((tramo) => {
     const ancho = Math.min(libre, (tramo.valor / total) * 100)
@@ -131,7 +130,6 @@ const detalleDelAjuste = ({ ajuste, currency }) =>
 // La columna Cobro: cuanto falta y la barra. Debajo, solo lo que se aparta de lo normal.
 export function cobroDe (factura) {
   const { abonado: pagado, saldo_pendiente: saldo, currency } = factura
-  const neto = factura.a_recibir - factura.detraccion_con_constancia
   const abonos = `${factura.cantidad_de_abonos} ${factura.cantidad_de_abonos === 1 ? 'abono' : 'abonos'}`
   if (anulada(factura)) return { texto: 'Anulada', detalle: pagado > 0 ? abonos : '', tramos: null }
   const tramos = tramosDe(factura)
@@ -142,7 +140,7 @@ export function cobroDe (factura) {
   if (factura.estado === EXCEDIDO) return { texto: `Excedido ${monto(-saldo, currency)}`, tramos, tono: 'warning' }
   if (factura.estado === PAGADO) return { texto: 'Pagada', tramos, tono: 'success', detalle: detalleDelAjuste(factura) }
   return { texto: `Falta ${monto(saldo, currency)}`, tramos,
-           detalle: pagado > 0 ? `Abonado ${importe(pagado)} de ${importe(neto)}` : '' }
+           detalle: pagado > 0 ? `Abonado ${importe(pagado)} de ${importe(factura.a_abonar)}` : '' }
 }
 
 // Debajo de la fecha, solo a credito: cuando vence o cuantos dias lleva vencida.
@@ -151,7 +149,7 @@ export function condicionDe (factura) {
     const dias = factura.dias_de_atraso
     return { texto: `${vencimiento(factura)} · ${dias} ${dias === 1 ? 'día' : 'días'}`, vencida: true }
   }
-  return { texto: factura.es_credito ? vencimiento(factura) : '' }
+  return { texto: vencimiento(factura) }
 }
 
 // Las pildoras de la tabla; se prende una a la vez.

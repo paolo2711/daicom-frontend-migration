@@ -1,16 +1,12 @@
-import { fechaCorta, hoyISO } from '@/utils/dates'
+import { fechaCorta } from '@/utils/dates'
 import {
   ABONADO, ANULADA, CREDITO, DEUDA, ESTADOS, EXCEDIDO, PAGADO, POR_DEPOSITAR, esAlquiler, tonoDe,
 } from '@/utils/orders/estado'
 
-// A credito y dentro del plazo, tenga abonos o no: lo que falta todavia no se
-// cobra.
-const porVencer = (factura) => !!(factura.es_credito && factura.due_date && factura.due_date >= hoyISO())
-
-// "Vence 25/11/2026" mientras corre el plazo, "Venció ..." si ya paso sin pagarse. Pagada no dice nada.
-export function vencimiento(factura) {
-  if (!factura.es_credito || !factura.due_date || [PAGADO, POR_DEPOSITAR, EXCEDIDO].includes(factura.estado)) return ''
-  return `${porVencer(factura) ? 'Vence' : 'Venció'} ${fechaCorta(factura.due_date)}`
+// "Vence 25/11/2026" mientras corre el plazo, "Venció ..." si ya paso sin pagarse; los dos los decide el back.
+export function vencimiento (factura) {
+  if (factura.dias_de_atraso) return `Venció ${fechaCorta(factura.due_date)}`
+  return factura.vence_el ? `Vence ${fechaCorta(factura.vence_el)}` : ''
 }
 
 // El semaforo de la fila de una orden, segun su estado_financiero.

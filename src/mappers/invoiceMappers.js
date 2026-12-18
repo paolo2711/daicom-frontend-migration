@@ -45,10 +45,12 @@ export default {
       saldo_pendiente: element.saldo_pendiente != null ? Number(element.saldo_pendiente) : 0,
       ajuste: Number(element.ajuste) || 0,
       tolerancia_de_cobro: Number(element.tolerancia_de_cobro) || 0,
-      // Con cuanto queda pagada: el total sin la detraccion que no tiene constancia.
-      a_recibir: element.a_recibir != null ? Number(element.a_recibir) : 0,
+      total_vigente: Number(element.total_vigente) || 0,
+      // Lo que el cliente le tiene que pagar a DAICOM, sin la detraccion.
+      a_abonar: Number(element.a_abonar) || 0,
       detraccion_sin_constancia: Number(element.detraccion_sin_constancia) || 0,
       detraccion_sin_depositar: Number(element.detraccion_sin_depositar) || 0,
+      vence_el: element.vence_el || null,
       dias_de_atraso: element.dias_de_atraso ?? null,
 
       // ─── ÓRDENES VINCULADAS ───

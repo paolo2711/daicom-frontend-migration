@@ -18,9 +18,9 @@
                   <div class="text-caption text-medium-emphasis">{{ factura.cliente }} · {{ fechaCorta(factura.fecha) }}</div>
                   <div class="d-flex justify-space-between mt-1"><span>Total</span>
                     <b>{{ monto(factura.total, factura.moneda) }}</b></div>
-                  <div v-if="Number(factura.total) !== Number(factura.total_vigente)"
+                  <div v-if="Number(factura.rebajado)"
                        class="d-flex justify-space-between text-medium-emphasis"><span>Notas anteriores</span>
-                    <span>− {{ monto(factura.total - factura.total_vigente, factura.moneda) }}</span></div>
+                    <span>− {{ monto(factura.rebajado, factura.moneda) }}</span></div>
                   <div class="d-flex justify-space-between text-medium-emphasis"><span>Abonado</span>
                     <span>{{ monto(factura.abonado, factura.moneda) }}</span></div>
                 </div>

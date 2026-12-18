@@ -3,7 +3,8 @@
                       :acciones="factura ? accionesDeFactura([factura]) : []"
                       @corregir="corregirFactura" @accion="clave => ejecutar(clave, factura)" />
   <panel-sunat :abierto="Boolean(nota)" tipo="creditnote" :id="nota?.id" nombre="Nota de crédito" :numero="nota?.numero"
-               :estado-sunat="nota?.estado" :respuesta="nota?.respuesta" :filas="filasDeNota" :acciones="accionesDeNota"
+               :estado-sunat="nota?.estado" :se-reintenta="Boolean(nota?.se_reintenta)" :respuesta="nota?.respuesta"
+               :filas="filasDeNota" :acciones="accionesDeNota"
                :corregible="corregible(formularioDeNota, nota)" @cerrar="nota = null" @accion="accionDeNota" />
 
   <dialog-upload-invoices v-model="editando" :invoice-to-edit="enEdicion" />

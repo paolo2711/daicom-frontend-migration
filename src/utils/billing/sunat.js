@@ -1,4 +1,4 @@
-import { fechaCorta, hoyISO } from '@/utils/dates'
+import { fechaCorta } from '@/utils/dates'
 
 // Los estados de un comprobante ante SUNAT, los mismos de sunat.Comprobante.Estado en el back.
 export const POR_ENVIAR = 'por_enviar'
@@ -20,11 +20,10 @@ export const ESTADOS = {
   [SUBIDA]: { texto: 'Subida de KeyFacil', color: 'grey', tono: 'blue', icono: 'mdi-file-upload-outline' },
 }
 
-// SUNAT recibe un comprobante hasta su `reintentar_hasta` (lo calcula el back); despues no se reintenta.
-export const fueraDePlazo = (hasta) => Boolean(hasta) && hasta < hoyISO()
-export const avisoDelPlazo = (hasta) => (fueraDePlazo(hasta)
-  ? 'Venció el plazo de SUNAT. Se debe emitir una nueva.'
-  : `Se puede reintentar hasta el ${fechaCorta(hasta)}.`)
+// SUNAT recibe un comprobante hasta su `reintentar_hasta`; si todavia se reintenta lo dice el back (`se_reintenta`).
+export const avisoDelPlazo = (seReintenta, hasta) => (seReintenta
+  ? `Se puede reintentar hasta el ${fechaCorta(hasta)}.`
+  : 'Venció el plazo de SUNAT. Se debe emitir una nueva.')
 
 // Lo que dijo SUNAT entre comillas y con su codigo; un aviso de APIsPERU, tal cual.
 export const loQueDijo = (respuesta) => (respuesta?.codigo

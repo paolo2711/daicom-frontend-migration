@@ -1,15 +1,12 @@
 import { accionesDelPdf, accionesPara, usarComoPlantilla } from '@/utils/actions'
 import { CURRENT_DISPATCH_GUIDE_SCHEMA, CURRENT_INVOICE_SCHEMA } from '@/utils/billing/billingDefaults'
 import { ORIGEN } from '@/utils/billing/facturas'
-import { bajaPendienteEnSol } from '@/utils/billing/guias'
-import { ACEPTADA, ENVIADA, POR_ENVIAR, REVISAR, fueraDePlazo } from '@/utils/billing/sunat'
+import { ENVIADA } from '@/utils/billing/sunat'
 import { mismoFormato } from '@/utils/version'
 
 const delFormato = (vigente) => (comprobante) => mismoFormato(comprobante.schema_version, vigente)
 
 // Lo que se puede hacer con una guia emitida, para el menu de la tabla. Los campos, en utils/actions.js.
-// Las que SUNAT tiene o pudo tener se anulan dando la baja en SOL; la que no llego, solo en la app.
-const SE_ANULAN = [ACEPTADA, POR_ENVIAR, REVISAR]
 
 export const VER_INFORMACION = 'Ver información'
 
@@ -37,18 +34,18 @@ export const ACCIONES_GUIA = [
   {
     clave: 'reintentar', grupo: 'trabajo', varios: false, permiso: 'guias.emitir',
     icono: 'mdi-send', texto: 'Reintentar envío',
-    visible: ([guia]) => guia.estado === POR_ENVIAR && !fueraDePlazo(guia.reintentar_hasta),
+    visible: ([guia]) => guia.se_reintenta,
   },
   { ...usarComoPlantilla(delFormato(CURRENT_DISPATCH_GUIDE_SCHEMA)), permiso: 'guias.emitir' },
   {
     clave: 'baja-en-sol', grupo: 'trabajo', varios: false, permiso: 'guias.anular',
     icono: 'mdi-check-circle-outline', texto: 'Ya la di de baja en SOL',
-    visible: ([guia]) => bajaPendienteEnSol(guia),
+    visible: ([guia]) => guia.baja_pendiente_en_sol,
   },
   {
     clave: 'anular', grupo: 'peligro', varios: false, permiso: 'guias.anular',
     icono: 'mdi-cancel', texto: 'Anular',
-    visible: ([guia]) => SE_ANULAN.includes(guia.estado),
+    visible: ([guia]) => guia.se_puede_anular,
   },
 ]
 
@@ -80,7 +77,7 @@ export const ACCIONES_FACTURA = [
   {
     clave: 'reintentar', grupo: 'trabajo', varios: false, permiso: 'facturas.emitir',
     icono: 'mdi-send', texto: 'Reintentar envío',
-    visible: ([factura]) => factura.estado_sunat === POR_ENVIAR && !fueraDePlazo(factura.reintentar_hasta),
+    visible: ([factura]) => factura.se_reintenta,
   },
   { ...usarComoPlantilla(delFormato(CURRENT_INVOICE_SCHEMA)), visible: emitida, permiso: 'facturas.emitir' },
   {

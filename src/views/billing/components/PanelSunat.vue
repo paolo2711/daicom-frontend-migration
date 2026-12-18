@@ -47,7 +47,7 @@
 import { computed, onBeforeUnmount, watch } from 'vue'
 import FloatingSidePanel from '@/components/shared/FloatingSidePanel.vue'
 import { useUploadStore } from '@/stores/uploadStore'
-import { ENVIADA, ESTADOS, POR_ENVIAR, RECHAZADA, REVISAR, avisoDelPlazo, fueraDePlazo, loQueDijo } from '@/utils/billing/sunat'
+import { ENVIADA, ESTADOS, POR_ENVIAR, RECHAZADA, REVISAR, avisoDelPlazo, loQueDijo } from '@/utils/billing/sunat'
 import { conAviso, enCurso, fallida, terminada, tiposQueAbre } from '@/utils/uploadTasks'
 import { avisarQuitada } from '@/services/websockets/panelChannel'
 
@@ -61,6 +61,7 @@ const props = defineProps({
   numero: { type: String, default: '' },
   estadoSunat: { type: String, default: null },  // null mientras se lee
   reintentarHasta: { type: String, default: '' },
+  seReintenta: { type: Boolean, default: false },
   respuesta: { type: Object, default: null },
   qr: { type: String, default: '' },
   filas: { type: Array, default: () => [] },
@@ -99,9 +100,9 @@ const propio = computed(() => {
   }
   if (t || props.estadoSunat == null) return null
   if (props.estadoSunat === POR_ENVIAR) {
-    const vencida = fueraDePlazo(props.reintentarHasta)
+    const vencida = !props.seReintenta
     return { clave: vencida ? 'anular' : 'reintentar', estado: POR_ENVIAR, titulo: 'No llegó a SUNAT',
-             texto: props.reintentarHasta ? avisoDelPlazo(props.reintentarHasta) : '',
+             texto: props.reintentarHasta ? avisoDelPlazo(props.seReintenta, props.reintentarHasta) : '',
              boton: vencida ? boton('anular', 'Anular') : boton('reintentar', 'Reintentar') }
   }
   if (props.estadoSunat === ENVIADA) {

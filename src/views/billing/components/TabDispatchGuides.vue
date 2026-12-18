@@ -44,7 +44,7 @@
           <!-- El color de la pildora es el estado; la leyenda va debajo de la tabla. -->
           <template #item.numero="{ item }">
             <v-chip :color="ESTADOS[item.estado].color" class="text-white font-weight-bold">{{ item.numero }}</v-chip>
-            <div v-if="bajaPendienteEnSol(item)" class="text-caption text-error">Baja pendiente en SOL</div>
+            <div v-if="item.baja_pendiente_en_sol" class="text-caption text-error">Baja pendiente en SOL</div>
           </template>
           <template #item.fecha_emision="{ item }">{{ fechaCorta(item.fecha_emision) }}</template>
           <template #item.cliente="{ item }">{{ item.cliente_data.name }}</template>
@@ -86,7 +86,7 @@ import BillingDataService from '@/services/billing/billingDataService'
 import { debounce } from '@/utils/debounce'
 import { fechaCorta } from '@/utils/dates'
 import { accionesDeGuia } from '@/utils/billing/acciones'
-import { ESTADOS, FILTRO_DE_ESTADO, bajaPendienteEnSol } from '@/utils/billing/guias'
+import { ESTADOS, FILTRO_DE_ESTADO } from '@/utils/billing/guias'
 import { leerPagina, porPagina } from '@/utils/pagination'
 import { claveDeColumnas } from '@/utils/tables'
 

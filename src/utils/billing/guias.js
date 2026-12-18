@@ -13,8 +13,5 @@ export const MOTIVOS_SUGERIDOS = [
   'Alquiler de equipos', 'Devolución de equipos',
 ]
 
-// Anulada en la app, falta darla de baja en SOL (bajas_pendientes en el back).
-export const bajaPendienteEnSol = (guia) => guia.estado === ANULADA && !guia.baja_en_sol
-
 // El largo que SUNAT recibe en la descripcion de un item (LARGO_ITEM del back).
 export const LARGO_DE_LA_DESCRIPCION = 250

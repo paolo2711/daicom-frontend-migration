@@ -1,6 +1,7 @@
 <template>
   <panel-sunat :abierto="Boolean(fila)" tipo="dispatchguide" :id="fila?.id" nombre="Guía" :numero="fila?.numero"
                :estado-sunat="guia?.estado" :reintentar-hasta="guia?.reintentar_hasta || ''"
+               :se-reintenta="Boolean(guia?.se_reintenta)"
                :respuesta="guia?.respuesta" :qr="guia?.qr" :filas="filas"
                :acciones="guia ? acciones : []" :corregible="corregible" :pendientes="pendientes" :ocupado="ocupado"
                @cerrar="cerrar" @accion="ejecutar" @tarea-terminada="fila && leer(fila.id)" />
@@ -11,7 +12,7 @@ import { computed, ref, watch } from 'vue'
 import { useSwal } from '@/composables/useSwal'
 import BillingDataService from '@/services/billing/billingDataService'
 import { useUploadStore } from '@/stores/uploadStore'
-import { ANULADA, REVISAR, bajaPendienteEnSol } from '@/utils/billing/guias'
+import { ANULADA, REVISAR } from '@/utils/billing/guias'
 import { preguntarGuia, registrarBajaEnSol, reintentarEnvio } from '@/utils/billing/pendientes'
 import { fechaCorta, fechaHora } from '@/utils/dates'
 import { mensajeDeError } from '@/utils/errors'
@@ -43,7 +44,7 @@ const filas = computed(() => {
   ]
 })
 
-const pendientes = computed(() => (guia.value && bajaPendienteEnSol(guia.value)
+const pendientes = computed(() => (guia.value?.baja_pendiente_en_sol
   ? [{ clave: 'baja-en-sol', estado: REVISAR, titulo: 'Falta darla de baja en SOL', boton: 'Hecho',
        texto: 'Ruta en SOL: Empresas → Guía de Remisión Electrónica → Dar de Baja GRE Remitente.' }]
   : []))

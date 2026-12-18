@@ -1,6 +1,7 @@
 <template>
   <panel-sunat :abierto="Boolean(fila)" tipo="invoice" :id="fila?.id" nombre="Factura" :numero="fila?.invoice_number"
                :estado-sunat="estadoEnElPanel" :reintentar-hasta="factura?.reintentar_hasta || ''"
+               :se-reintenta="Boolean(factura?.se_reintenta)"
                :respuesta="factura?.respuesta" :qr="factura?.qr" :filas="filas"
                :acciones="factura ? acciones : []" :corregible="corregible" :pendientes="pendientes" :ocupado="ocupado"
                @cerrar="cerrar" @accion="ejecutar" @tarea-terminada="fila && leer(fila.id)">
@@ -27,7 +28,7 @@ import { useUploadStore } from '@/stores/uploadStore'
 import { ORIGEN } from '@/utils/billing/facturas'
 import { preguntarFactura, reintentarFactura, reintentarNota, validarSubida } from '@/utils/billing/pendientes'
 import {
-  ACEPTADA, ANULADA, ENVIADA, POR_ENVIAR, RECHAZADA, REVISAR, SUBIDA, avisoDelPlazo, fueraDePlazo, loQueDijo,
+  ACEPTADA, ANULADA, ENVIADA, POR_ENVIAR, RECHAZADA, REVISAR, SUBIDA, avisoDelPlazo, loQueDijo,
   rechazoDeLaBaja,
 } from '@/utils/billing/sunat'
 import { fechaCorta, fechaHora } from '@/utils/dates'
@@ -79,7 +80,7 @@ function consultaDe (f) {
 
 // La nota que SUNAT no acepto: no llego (se reintenta), la rechazo o no se sabe si la tiene (se busca en SOL).
 const TEXTO_DE_LA_NOTA = {
-  [POR_ENVIAR]: (n) => ({ titulo: `La nota ${n.numero} no llegó a SUNAT`, texto: avisoDelPlazo(n.reintentar_hasta) }),
+  [POR_ENVIAR]: (n) => ({ titulo: `La nota ${n.numero} no llegó a SUNAT`, texto: avisoDelPlazo(n.se_reintenta, n.reintentar_hasta) }),
   [RECHAZADA]: (n) => ({ titulo: `SUNAT rechazó la nota ${n.numero}`,
                          texto: `${loQueDijo(n.respuesta)} Se debe emitir una nueva.` }),
   [REVISAR]: (n) => ({ titulo: `SUNAT rechazó la nota ${n.numero} al reintentar`,
@@ -105,7 +106,7 @@ const pendientes = computed(() => {
       clave: `nota-${n.id}`,
       estado: n.estado,
       ...TEXTO_DE_LA_NOTA[n.estado](n),
-      boton: n.estado === POR_ENVIAR && !fueraDePlazo(n.reintentar_hasta) ? 'Reintentar' : '',
+      boton: n.se_reintenta ? 'Reintentar' : '',
     })),
   ]
 })

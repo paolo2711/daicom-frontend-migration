@@ -70,6 +70,7 @@ export default {
       se_elimina: element.se_elimina || false,
       baja_en_proceso: element.baja_en_proceso || false,
       reintentar_hasta: element.reintentar_hasta || null,
+      se_reintenta: element.se_reintenta || false,
       // Sus notas de credito y lo que bajaron.
       notas: element.notas || [],
       rebajado: element.rebajado != null ? Number(element.rebajado) : 0,

@@ -19,6 +19,15 @@
 // Convencion de version: MAYOR.modulo.arreglosGrandes.arreglosChicos
 export const CHANGELOG = [
   {
+    version: '3.11.8.3',
+    fecha: '2026-12-18',
+    cambio: [
+      'Facturas: si a una factura le faltan solo céntimos, queda «Pagada» y lo que faltó se ve debajo y en su cuenta.',
+      'Empresa: en Facturación se elige desde cuánto se cobra lo que falta, en «Pagada si falta menos de».',
+      'Facturas: el Excel trae la columna «Faltó», y el Saldo es solo lo que falta cobrar.',
+    ],
+  },
+  {
     version: '3.11.8.2',
     fecha: '2026-12-15',
     arreglo: [

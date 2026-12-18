@@ -20,3 +20,6 @@ export const importe = (valor) =>
 
 // 'S/ 1,040.76', como sale en los PDF.
 export const monto = (valor, moneda = 'PEN') => `${simboloDe(moneda)} ${importe(valor)}`
+
+// 'IGV 18 %', con el porcentaje de la cuenta del back; 'IGV' mientras no llega.
+export const tituloDelIgv = (cuenta) => (cuenta.igv_por_ciento ? `IGV ${Number(cuenta.igv_por_ciento)} %` : 'IGV')

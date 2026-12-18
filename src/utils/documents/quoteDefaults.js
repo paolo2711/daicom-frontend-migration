@@ -308,7 +308,6 @@ export const quoteDefaultJSON = (kind = TIPO_POR_DEFECTO, tipoDeDocumento = COTI
     items: [itemVacio(tipo.unidad)],
     totals: {
       subtotal: 0,
-      igv_percent: 18,
       igv: 0,
       total: 0
     },

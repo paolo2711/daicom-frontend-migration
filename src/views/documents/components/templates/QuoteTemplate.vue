@@ -69,7 +69,7 @@
                 <div class="d-flex justify-space-between"><span class="text-medium-emphasis">Subtotal</span>
                   <span>{{ monto(cuenta.subtotal, cotizacion.meta.currency) }}</span></div>
                 <div class="d-flex justify-space-between">
-                  <span class="text-medium-emphasis">IGV {{ cotizacion.totals.igv_percent }} %</span>
+                  <span class="text-medium-emphasis">{{ tituloDelIgv(cuenta) }}</span>
                   <span>{{ monto(cuenta.igv, cotizacion.meta.currency) }}</span></div>
                 <div class="d-flex justify-space-between text-body-1 font-weight-bold"><span>Total</span>
                   <span>{{ monto(cuenta.total, cotizacion.meta.currency) }}</span></div>
@@ -138,7 +138,7 @@ import { COTIZACION } from '@/utils/documents/tipos'
 import { mensajeDeError } from '@/utils/errors'
 import { copiarDebajo } from '@/utils/lists'
 import { CAMPO } from '@/utils/fields'
-import { MONEDAS, monto } from '@/utils/money'
+import { MONEDAS, monto, tituloDelIgv } from '@/utils/money'
 import BillingClientPanel from '../shared/BillingClientPanel.vue'
 import PanelQuoteOption from '../shared/PanelQuoteOption.vue'
 import PanelServiceItem from '../shared/PanelServiceItem.vue'
@@ -179,7 +179,7 @@ const recalcular = debounce(async () => {
     if (isLatest(turno)) cuenta.value = SIN_CUENTA
   }
 })
-watch(() => [cotizacion.value.items, cotizacion.value.totals.igv_percent], recalcular, { deep: true })
+watch(() => cotizacion.value.items, recalcular, { deep: true })
 
 // Los items se numeran de corrido, saltando los grupos, como en el PDF.
 const numeros = computed(() => {

@@ -76,7 +76,7 @@
               <div class="border-t-thin px-4 py-2 text-body-2 flex-shrink-0">
                 <div class="d-flex justify-space-between"><span class="text-medium-emphasis">Gravado</span>
                   <span>{{ monto(cuenta.gravado, datos.moneda) }}</span></div>
-                <div class="d-flex justify-space-between"><span class="text-medium-emphasis">IGV 18 %</span>
+                <div class="d-flex justify-space-between"><span class="text-medium-emphasis">{{ tituloDelIgv(cuenta) }}</span>
                   <span>{{ monto(cuenta.igv, datos.moneda) }}</span></div>
                 <div class="d-flex justify-space-between text-body-1 font-weight-bold"><span>Total</span>
                   <span>{{ monto(cuenta.total, datos.moneda) }}</span></div>
@@ -136,7 +136,7 @@ import { debounce } from '@/utils/debounce'
 import { mensajeDeError } from '@/utils/errors'
 import { copiarDebajo } from '@/utils/lists'
 import { CAMPO, anchoEnPanel } from '@/utils/fields'
-import { monedaYCambio, monto } from '@/utils/money'
+import { monedaYCambio, monto, tituloDelIgv } from '@/utils/money'
 import { ALQUILER, SERVICIO } from '@/utils/orders/estado'
 import CardInvoiceSummary from './CardInvoiceSummary.vue'
 import PanelInvoiceOption from './PanelInvoiceOption.vue'

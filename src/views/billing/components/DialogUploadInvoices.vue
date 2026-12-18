@@ -289,7 +289,8 @@ function quitar (fila) {
 const detraccion = ref(null)
 const textoDeDetraccion = computed(() => {
   if (!detraccion.value) return '—'
-  return detraccion.value.aplica ? monto(detraccion.value.monto, elegida.value.datos.currency) : 'No supera S/ 700'
+  return detraccion.value.aplica ? monto(detraccion.value.monto, elegida.value.datos.currency)
+    : `No supera ${monto(detraccion.value.umbral)}`
 })
 const { begin, isLatest } = useLatestRequest()
 const pedirDetraccion = debounce(async () => {

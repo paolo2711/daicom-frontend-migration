@@ -80,7 +80,8 @@ function consultaDe (f) {
 
 // La nota que SUNAT no acepto: no llego (se reintenta), la rechazo o no se sabe si la tiene (se busca en SOL).
 const TEXTO_DE_LA_NOTA = {
-  [POR_ENVIAR]: (n) => ({ titulo: `La nota ${n.numero} no llegó a SUNAT`, texto: avisoDelPlazo(n.se_reintenta, n.reintentar_hasta) }),
+  [POR_ENVIAR]: (n) => ({ titulo: `La nota ${n.numero} no llegó a SUNAT`,
+                          texto: avisoDelPlazo(n.se_reintenta, n.reintentar_hasta) }),
   [RECHAZADA]: (n) => ({ titulo: `SUNAT rechazó la nota ${n.numero}`,
                          texto: `${loQueDijo(n.respuesta)} Se debe emitir una nueva.` }),
   [REVISAR]: (n) => ({ titulo: `SUNAT rechazó la nota ${n.numero} al reintentar`,

@@ -42,6 +42,7 @@ export default {
       // Lo que pago el cliente a DAICOM; la detraccion que deposito en el Banco de la Nacion va aparte.
       abonado: Number(element.abonado) || 0,
       detraccion_con_constancia: Number(element.detraccion_con_constancia) || 0,
+      detraccion_cubierta: Number(element.detraccion_cubierta) || 0,
       saldo_pendiente: element.saldo_pendiente != null ? Number(element.saldo_pendiente) : 0,
       ajuste: Number(element.ajuste) || 0,
       tolerancia_de_cobro: Number(element.tolerancia_de_cobro) || 0,

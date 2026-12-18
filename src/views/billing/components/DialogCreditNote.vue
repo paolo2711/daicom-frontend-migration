@@ -114,7 +114,8 @@
                 <div class="border-t-thin px-4 py-2 text-body-2 flex-shrink-0">
                   <div class="d-flex justify-space-between"><span class="text-medium-emphasis">Gravado</span>
                     <span>{{ monto(cuenta.gravado, factura.moneda) }}</span></div>
-                  <div class="d-flex justify-space-between"><span class="text-medium-emphasis">{{ tituloDelIgv(cuenta) }}</span>
+                  <div class="d-flex justify-space-between">
+                    <span class="text-medium-emphasis">{{ tituloDelIgv(cuenta) }}</span>
                     <span>{{ monto(cuenta.igv, factura.moneda) }}</span></div>
                   <div class="d-flex justify-space-between text-body-1 font-weight-bold"><span>Total de la nota</span>
                     <span>{{ monto(cuenta.total, factura.moneda) }}</span></div>

@@ -109,7 +109,7 @@ function tramosDe (factura) {
   const deDaicom = [DETRACCION_POR_DEPOSITAR, DETRACCION_DEPOSITADA].includes(factura.estado_de_la_detraccion)
   const tramos = [{ clase: 'abonado', valor: factura.abonado }]
   if (!deDaicom) {
-    tramos.unshift({ clase: 'depositada', valor: factura.detraccion_con_constancia },
+    tramos.unshift({ clase: 'depositada', valor: factura.detraccion_cubierta },
                    { clase: 'sin-depositar', valor: factura.detraccion_sin_depositar })
   }
   const total = factura.total_vigente

@@ -1,13 +1,18 @@
-import { DETRACCION, DETRACCION_DEPOSITADA, DETRACCION_POR_DEPOSITAR, formaDePago } from '@/utils/billing/facturas'
+import {
+  DETRACCION, DETRACCION_DEPOSITADA, DETRACCION_POR_DEPOSITAR, formaDePago, nombreDelAjuste,
+} from '@/utils/billing/facturas'
 import { fechaCorta } from '@/utils/dates'
 import { importe, monto } from '@/utils/money'
 
 // Las filas de AmountBreakdown para una factura y para el total de una orden. Las cuentas vienen hechas del back.
 
-// Lo que se dio por pagado por faltar menos que la tolerancia de cobro de la empresa.
-const falto = (valor, tolerancia, moneda) => (Number(valor)
-  ? [{ titulo: 'Faltó', detalle: `menos de ${importe(tolerancia)}`, valor: monto(valor, moneda), resta: true }]
-  : [])
+// Lo que faltó (se resta) o sobró (se suma) por menos de la tolerancia de cobro: se dio por pagado.
+function ajusteDe (valor, tolerancia, moneda) {
+  const ajuste = Number(valor)
+  if (!ajuste) return []
+  return [{ titulo: nombreDelAjuste(ajuste), detalle: `menos de ${importe(tolerancia)}`,
+            valor: monto(Math.abs(ajuste), moneda), resta: ajuste > 0 }]
+}
 
 function loQueQueda (saldo, moneda) {
   if (saldo < 0) return { titulo: 'Pagado de más', valor: monto(-saldo, moneda), tono: 'warning' }
@@ -56,7 +61,7 @@ export function desgloseDeFactura (factura, abonos = null) {
     filas.push({ titulo: 'Abonado', valor: monto(factura.abonado, moneda), resta: true,
                  detalle: n ? `${n} ${n === 1 ? 'abono' : 'abonos'}` : 'Sin abonos' })
   }
-  filas.push(...falto(factura.falto, factura.tolerancia_de_cobro, moneda))
+  filas.push(...ajusteDe(factura.ajuste, factura.tolerancia_de_cobro, moneda))
   return { filas, final: loQueQueda(Number(factura.saldo_pendiente), moneda), aparte: autodetraccionDe(factura) }
 }
 
@@ -71,7 +76,7 @@ export function desgloseDeOrden (total, titulo) {
     filas: [...(partes.length > 1 ? partes : []),
             ...resta('Notas de crédito', total.notas), ...resta('Detracción', total.detraccion),
             { titulo: 'Cobrado', valor: monto(total.cobrado, moneda), resta: true },
-            ...falto(total.falto, total.tolerancia, moneda)],
+            ...ajusteDe(total.ajuste, total.tolerancia, moneda)],
     final: loQueQueda(Number(total.falta), moneda),
     aparte: Number(total.por_depositar)
       ? { titulo: 'Autodetracción', detalle: 'por depositar', valor: monto(total.por_depositar, 'PEN') }

@@ -109,8 +109,8 @@
           <file-preview-field :disabled="!puedeEditar" v-model="archivos.bank_accounts_image" class="imagen" etiqueta="Imagen de las cuentas"
                               :actual="d.bank_accounts_image" icono="mdi-bank-outline" />
           <div class="titulo-de-seccion">Cobro</div>
-          <v-text-field v-model="d.tolerancia_de_cobro" label="Pagada si falta menos de" type="number" step="0.01" min="0"
-                        hint="En su moneda · 0: hasta el último céntimo" persistent-hint
+          <v-text-field v-model="d.tolerancia_de_cobro" label="Pagada si difiere en menos de" type="number" step="0.01"
+                        min="0" hint="Falte o sobre, en su moneda · 0: exacto" persistent-hint
                         :rules="reglas.tolerancia" v-bind="CAMPO_DE_FORMULARIO" class="campo-corto" />
         </template>
 
@@ -294,7 +294,7 @@ async function guardar () {
     Toast.fire({ ...appStore.toastGuardadoExito, title: `${s.titulo}: guardado` })
   } catch (e) {
     const nombres = { email: 'Correo', name: 'Nombre', address: 'Dirección', phone: 'Teléfono',
-                      tolerancia_de_cobro: 'Pagada si falta menos de' }
+                      tolerancia_de_cobro: 'Pagada si difiere en menos de' }
     Swal.fire({ ...appStore.errorSavedOptions, text: mensajeDeError(e, 'No se pudo guardar.', nombres) })
   } finally {
     guardando.value = false

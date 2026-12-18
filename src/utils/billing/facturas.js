@@ -122,6 +122,12 @@ function tramosDe (factura) {
   })
 }
 
+// El ajuste de cobro es positivo si faltó y negativo si sobró.
+export const nombreDelAjuste = (ajuste) => (ajuste > 0 ? 'Faltó' : 'Sobró')
+
+const detalleDelAjuste = ({ ajuste, currency }) =>
+  (ajuste ? `${nombreDelAjuste(ajuste)} ${monto(Math.abs(ajuste), currency)}` : '')
+
 // La columna Cobro: cuanto falta y la barra. Debajo, solo lo que se aparta de lo normal.
 export function cobroDe (factura) {
   const { abonado: pagado, saldo_pendiente: saldo, currency } = factura
@@ -131,13 +137,10 @@ export function cobroDe (factura) {
   const tramos = tramosDe(factura)
   if (factura.estado === POR_DEPOSITAR) {
     return { texto: `Por depositar ${monto(factura.detraccion_en_soles, 'PEN')}`, tramos, tono: 'warning',
-             detalle: saldo < 0 ? `Pagado de más ${monto(-saldo, currency)}` : '' }
+             detalle: saldo < 0 ? `Pagado de más ${monto(-saldo, currency)}` : detalleDelAjuste(factura) }
   }
-  if (saldo < 0) return { texto: `Excedido ${monto(-saldo, currency)}`, tramos, tono: 'warning' }
-  if (factura.estado === PAGADO) {
-    const detalle = factura.falto ? `Faltó ${monto(factura.falto, currency)}` : ''
-    return { texto: 'Pagada', tramos, tono: 'success', detalle }
-  }
+  if (factura.estado === EXCEDIDO) return { texto: `Excedido ${monto(-saldo, currency)}`, tramos, tono: 'warning' }
+  if (factura.estado === PAGADO) return { texto: 'Pagada', tramos, tono: 'success', detalle: detalleDelAjuste(factura) }
   return { texto: `Falta ${monto(saldo, currency)}`, tramos,
            detalle: pagado > 0 ? `Abonado ${importe(pagado)} de ${importe(neto)}` : '' }
 }
